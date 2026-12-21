@@ -125,3 +125,9 @@ footer>span:nth-of-type(2){grid-column:2;grid-row:2;text-align:right}
  .topbar .brand-logo{width:138px}
  .nav-cta{font-size:9px}
 }
+
+
+/* Keep a clear sign-in link visible beside the share button on mobile. */
+.mobile-signin{display:none}
+@media(max-width:800px){.mobile-signin{display:inline-block;flex:0 0 auto;margin-right:13px;font-size:11px;font-weight:700;color:var(--purple);white-space:nowrap}}
+@media(max-width:420px){.mobile-signin{margin-right:9px;font-size:10px}}
