@@ -25,7 +25,7 @@ export default function Home() {
       <header className="topbar">
         <a className="brand" href="#"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" className="brand-logo" /></a>
         <nav><a href="#reviews">Explore</a><a href="#profiles">Claim a profile</a><a href="#standards">Our standards</a><a href="/account/login">Sign in</a></nav>
-        <div className="header-actions"><a className="header-register" href="/account/register">Create account</a><button className="nav-cta" onClick={() => { setShowForm(true); setSubmitted(false); }}>Share an experience <span>↗</span></button></div>
+        <div className="header-actions"><a className="mobile-signin" href="/account/login">Sign in</a><a className="header-register" href="/account/register">Create account</a><button className="nav-cta" onClick={() => { setShowForm(true); setSubmitted(false); }}>Share an experience <span>↗</span></button></div>
       </header>
 
       <section className="hero">
