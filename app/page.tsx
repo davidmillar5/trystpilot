@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
+import { createClient } from "@/lib/supabase/client";
 
 const categories = ["All experiences", "Dating", "Relationships", "Casual & Hookups"];
 const examples = [
@@ -14,7 +15,44 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [personFirstName, setPersonFirstName] = useState("");
+  const [personTown, setPersonTown] = useState("");
+  const [reviewCategory, setReviewCategory] = useState("Dating");
+  const [reviewRating, setReviewRating] = useState("5");
+  const [reviewHeadline, setReviewHeadline] = useState("");
+  const [reviewBody, setReviewBody] = useState("");
+  const [submissionMessage, setSubmissionMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [showClaim, setShowClaim] = useState(false);
+  async function submitReview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmissionMessage("");
+    setSubmitting(true);
+    try {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        setSubmissionMessage("Please sign in to submit an experience. Your draft has not been sent.");
+        return;
+      }
+      const { error } = await supabase.rpc("submit_experience", {
+        p_first_name: personFirstName,
+        p_town: personTown,
+        p_category: reviewCategory,
+        p_rating: Number(reviewRating),
+        p_headline: reviewHeadline,
+        p_body: reviewBody
+      });
+      if (error) throw error;
+      setSubmitted(true);
+      setPersonFirstName(""); setPersonTown(""); setReviewHeadline(""); setReviewBody("");
+    } catch (error) {
+      setSubmissionMessage(error instanceof Error ? error.message : "We couldn't submit your experience. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   const visible = useMemo(() => examples.filter((item) =>
     (category === "All experiences" || item.category === category) &&
     (item.title + " " + item.body + " " + item.category).toLowerCase().includes(query.toLowerCase())
@@ -57,7 +95,7 @@ export default function Home() {
       <footer><a className="brand" href="#"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" className="brand-logo" /></a><div className="footer-links"><a href="/account/login">Sign in</a><a href="/account/register">Create account</a><a href="/claim">Claim a profile</a><a href="/report">Report a concern</a><a href="/privacy">Privacy</a><a href="/community-standards">Community standards</a><a href="/admin/login">Staff access</a></div><span>Thoughtful by design. Built with care.</span><span>© 2026 Trystpilot</span></footer>
 
       {showClaim && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowClaim(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="claim-title"><button className="modal-close" onClick={() => setShowClaim(false)} aria-label="Close">×</button><div className="eyebrow dark">CLAIM YOUR PROFILE</div><h2 id="claim-title">Make it<br /><em>yours.</em></h2><p>In the full service, you will create an account, find the profile linked to you and verify access to the mobile number associated with it. You will then be able to request ownership and, once approved, respond to reviews and share your profile link.</p><div className="privacy-reminder">Photographic ID checks are not part of this first stage. This preview does not collect details or submit a claim.</div><button className="primary-btn full" onClick={() => setShowClaim(false)}>Got it</button></section></div>}
-      {showForm && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowForm(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button className="modal-close" onClick={() => setShowForm(false)} aria-label="Close">×</button>{submitted ? <><div className="eyebrow dark">THANK YOU</div><h2 id="modal-title">Your voice<br /><em>matters.</em></h2><p>This is a visual prototype. Nothing has been saved or published.</p><button className="primary-btn" onClick={() => setShowForm(false)}>Close</button></> : <><div className="eyebrow dark">SHARE WITH CARE</div><h2 id="modal-title">Tell your<br /><em>story.</em></h2><p className="form-intro">This preview shows the planned submission experience. It does not send or publish anything.</p><label>Experience category<select defaultValue="Dating"><option>Dating</option><option>Relationships</option><option>Casual &amp; Hookups</option></select></label><label>Review headline<input placeholder="Summarise your experience" /></label><label>Your experience<textarea rows={5} placeholder="Focus on what you personally experienced. Avoid names and identifying details." /></label><div className="privacy-reminder">Please do not include names, contact details, addresses, intimate images or other identifying information.</div><label className="consent"><input type="checkbox" /> I confirm this is a first-hand account and contains no identifying personal information.</label><button className="primary-btn full" onClick={() => setSubmitted(true)}>Preview complete <span>↗</span></button></>}</section></div>}
+      {showForm && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowForm(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button className="modal-close" onClick={() => setShowForm(false)} aria-label="Close">×</button>{submitted ? <><div className="eyebrow dark">RECEIVED FOR REVIEW</div><h2 id="modal-title">Thank<br /><em>you.</em></h2><p>Your experience has been saved privately and is pending moderation. It will not appear publicly unless approved by the Trystpilot team.</p><button className="primary-btn" onClick={() => { setShowForm(false); setSubmitted(false); }}>Close</button></> : <><div className="eyebrow dark">SHARE WITH CARE</div><h2 id="modal-title">Tell your<br /><em>story.</em></h2><p className="form-intro">Sign in is required. New profile details and reviews are held for moderation before anything is made public.</p><form onSubmit={submitReview}><label>Person's first name<input value={personFirstName} onChange={e => setPersonFirstName(e.target.value)} maxLength={40} required placeholder="First name only" /></label><label>Town or city<input value={personTown} onChange={e => setPersonTown(e.target.value)} maxLength={80} required placeholder="Town or city" /></label><label>Experience category<select value={reviewCategory} onChange={e => setReviewCategory(e.target.value)}><option>Dating</option><option>Relationships</option><option>Casual &amp; Hookups</option></select></label><label>Your rating<select value={reviewRating} onChange={e => setReviewRating(e.target.value)}><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Mixed</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label><label>Review headline<input value={reviewHeadline} onChange={e => setReviewHeadline(e.target.value)} minLength={5} maxLength={120} required placeholder="Summarise your experience" /></label><label>Your experience<textarea rows={5} value={reviewBody} onChange={e => setReviewBody(e.target.value)} minLength={20} maxLength={3000} required placeholder="Focus on what you personally experienced. Avoid names and identifying details." /></label><div className="privacy-reminder">Do not include surnames, contact details, addresses, workplaces, intimate images or other identifying information. Only share first-hand experiences.</div><label className="consent"><input type="checkbox" required /> I confirm this is a first-hand account and contains no identifying personal information.</label>{submissionMessage && <p className="portal-note" role="alert">{submissionMessage} <a href="/account/login">Sign in here</a>.</p>}<button className="primary-btn full" type="submit" disabled={submitting}>{submitting ? "Submitting…" : "Submit for moderation"} <span>↗</span></button></form></>}</section></div>}
     </main>
   );
 }
