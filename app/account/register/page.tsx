@@ -1,3 +1,37 @@
 "use client";
+import { FormEvent, useState } from "react";
 import Link from "next/link";
-export default function RegisterPage(){return <main className="portal-page"><header className="portal-header"><Link href="/"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" /></Link><Link href="/">Back to home ↗</Link></header><section className="portal-card"><div className="eyebrow dark">JOIN THE COMMUNITY</div><h1>Create your<br/><em>account.</em></h1><p>A member account will let you submit experiences, manage your own details and request a profile claim.</p><form onSubmit={e=>e.preventDefault()}><label>Your display name<input placeholder="How you'd like to appear" required autoComplete="nickname"/></label><label>Email address<input type="email" placeholder="you@example.com" required autoComplete="email"/></label><label>Mobile number<input type="tel" placeholder="For a future verification step" autoComplete="tel"/></label><label>Create password<input type="password" placeholder="At least 12 characters recommended" required autoComplete="new-password" minLength={12}/></label><label>Confirm password<input type="password" placeholder="Enter password again" required autoComplete="new-password" minLength={12}/></label><label className="portal-consent"><input type="checkbox" required/> I agree to the community standards and understand that submissions are subject to moderation.</label><button className="primary-btn full" type="submit" disabled>Create account — coming soon</button></form><p className="portal-note">Registration is a design preview only. No personal details are collected, verified or stored at this stage.</p><div className="portal-links"><span>Already a member? <Link href="/account/login">Sign in</Link></span></div></section></main>}
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+
+export default function RegisterPage(){
+  const router = useRouter();
+  const [displayName,setDisplayName] = useState("");
+  const [email,setEmail] = useState("");
+  const [password,setPassword] = useState("");
+  const [confirm,setConfirm] = useState("");
+  const [accepted,setAccepted] = useState(false);
+  const [message,setMessage] = useState("");
+  const [busy,setBusy] = useState(false);
+
+  async function submit(e:FormEvent<HTMLFormElement>){
+    e.preventDefault(); setMessage("");
+    if(password !== confirm){ setMessage("Your passwords do not match."); return; }
+    if(!accepted){ setMessage("Please agree to the community standards before registering."); return; }
+    setBusy(true);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.auth.signUp({
+        email, password,
+        options: { data: { display_name: displayName }, emailRedirectTo: window.location.origin + "/account/login" }
+      });
+      if(error) throw error;
+      if(data.session){ router.push("/"); router.refresh(); }
+      else setMessage("Your account request has been received. Check your email for a confirmation link before signing in.");
+    } catch(err) {
+      setMessage(err instanceof Error ? err.message : "Unable to create your account. Please try again.");
+    } finally { setBusy(false); }
+  }
+
+  return <main className="portal-page"><header className="portal-header"><Link href="/"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" /></Link><Link href="/">Back to home ↗</Link></header><section className="portal-card"><div className="eyebrow dark">JOIN THE COMMUNITY</div><h1>Create your<br/><em>account.</em></h1><p>A member account will let you submit experiences, manage your own details and request a profile claim.</p><form onSubmit={submit}><label>Your display name<input value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="How you'd like to appear" required autoComplete="nickname" maxLength={60}/></label><label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email"/></label><label>Create password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 12 characters" required autoComplete="new-password" minLength={12}/></label><label>Confirm password<input type="password" value={confirm} onChange={e=>setConfirm(e.target.value)} placeholder="Enter password again" required autoComplete="new-password" minLength={12}/></label><label className="portal-consent"><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)}/> I agree to the community standards and understand that submissions are subject to moderation.</label><button className="primary-btn full" type="submit" disabled={busy}>{busy ? "Creating account…" : "Create account"}</button></form>{message && <p className="portal-note" role="status">{message}</p>}<p className="portal-note">Your password is handled by Supabase Authentication. Trystpilot does not store your password directly.</p><div className="portal-links"><span>Already a member? <Link href="/account/login">Sign in</Link></span></div></section></main>
+}
