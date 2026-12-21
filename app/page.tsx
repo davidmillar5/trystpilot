@@ -22,7 +22,7 @@ export default function Home() {
   return (
     <main>
       <header className="topbar">
-        <a className="brand" href="#"><img src="/trystpilot-icon.svg" alt="" className="brand-symbol" /><span className="brand-word"><span>Tryst</span><span>pilot</span></span></a>
+        <a className="brand" href="#"><img src="/trystpilot-logo.svg" alt="Trystpilot" className="brand-logo" /></a>
         <nav><a href="#reviews">Explore</a><a href="#standards">Our standards</a></nav>
         <button className="nav-cta" onClick={() => { setShowForm(true); setSubmitted(false); }}>Share an experience <span>↗</span></button>
       </header>
