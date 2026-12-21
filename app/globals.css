@@ -145,3 +145,5 @@ footer>span:nth-of-type(2){grid-column:2;grid-row:2;text-align:right}
  .header-actions{gap:9px}
  .mobile-signin,.nav-cta{height:34px;font-size:10px}
 }
+
+.portal-success{background:#f0eaf5;border:1px solid #d8c5e2;color:#514258!important;font-size:12px!important;line-height:1.8!important;padding:16px!important}.portal-success strong{color:#68427e;font-size:13px}
