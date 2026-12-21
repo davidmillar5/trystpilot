@@ -131,3 +131,17 @@ footer>span:nth-of-type(2){grid-column:2;grid-row:2;text-align:right}
 .mobile-signin{display:none}
 @media(max-width:800px){.mobile-signin{display:inline-block;flex:0 0 auto;margin-right:13px;font-size:11px;font-weight:700;color:var(--purple);white-space:nowrap}}
 @media(max-width:420px){.mobile-signin{margin-right:9px;font-size:10px}}
+
+
+/* Align the mobile sign-in link and share action on the same centre line. */
+@media(max-width:800px){
+ .header-actions{display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;gap:12px}
+ .mobile-signin,.nav-cta{display:inline-flex;align-items:center;justify-content:center;height:36px;line-height:1;vertical-align:middle}
+ .mobile-signin{margin:0;font-size:11px;padding:0}
+ .nav-cta{padding:0;font-size:11px}
+ .nav-cta span{display:inline-block;line-height:1}
+}
+@media(max-width:420px){
+ .header-actions{gap:9px}
+ .mobile-signin,.nav-cta{height:34px;font-size:10px}
+}
