@@ -7,6 +7,14 @@ export default function ExampleProfile() {
   const [showClaim, setShowClaim] = useState(false);
   const profileUrl = "https://trystpilot.co.uk/profile/james-smith-4821";
 
+  async function shareProfile() {
+    const shareData = { title: "James | Trystpilot example profile", text: "See this illustrative Trystpilot profile", url: profileUrl };
+    try {
+      if (navigator.share) await navigator.share(shareData);
+      else await navigator.clipboard.writeText(profileUrl);
+    } catch { /* The visitor may dismiss the native share sheet. */ }
+  }
+
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(profileUrl);
@@ -27,7 +35,7 @@ export default function ExampleProfile() {
         <div className="eyebrow dark"><span className="eyebrow-line" /> COMMUNITY PROFILE</div>
         <section className="profile-page-heading">
           <div className="profile-feature-top">
-            <div className="profile-avatar">J</div>
+            <div className="profile-avatar"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=320&h=320&fit=crop&crop=faces" alt="Generic illustrative portrait of a man" /></div>
             <div className="profile-feature-name"><h1>James</h1><span>Brighton · Example profile</span></div>
             <span className="claimed-pill">✓ Claimed profile</span>
           </div>
@@ -64,12 +72,14 @@ export default function ExampleProfile() {
           <div className="profile-share-url">{profileUrl}</div>
           <div className="profile-page-actions">
             <button className="primary-btn" onClick={copyLink}>{copied ? "Link copied ✓" : "Copy profile link ↗"}</button>
+            <button className="text-btn" onClick={shareProfile}>Share profile ↗</button>
+            <a className="text-btn" href={`https://wa.me/?text=${encodeURIComponent("See this Trystpilot profile: " + profileUrl)}`} target="_blank" rel="noreferrer">WhatsApp ↗</a>
             <button className="text-btn" onClick={() => setShowClaim(true)}>Claim this profile</button>
           </div>
         </section>
         <p className="sample-note">Demonstration only. James, the reviews, rating and claimed status are fictional. No real person has claimed this profile and no reviews are stored or published by this page.</p>
       </div>
-      {showClaim && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowClaim(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="claim-profile-title"><button className="modal-close" onClick={() => setShowClaim(false)} aria-label="Close">×</button><div className="eyebrow dark">PROFILE OWNERSHIP</div><h2 id="claim-profile-title">Claim this<br /><em>profile.</em></h2><p>The full service will let you create an account, verify access to the mobile number associated with a profile and submit a claim for review. Once approved, you can respond to reviews and share your profile link.</p><div className="privacy-reminder">Photographic ID checks are not included in this first stage. This is a visual preview and does not submit a claim.</div><button className="primary-btn full" onClick={() => setShowClaim(false)}>Close</button></section></div>}
+      {showClaim && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowClaim(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="claim-profile-title"><button className="modal-close" onClick={() => setShowClaim(false)} aria-label="Close">×</button><div className="eyebrow dark">PROFILE OWNERSHIP</div><h2 id="claim-profile-title">Claim this<br /><em>profile.</em></h2><p>Profile claims are being prepared. The finished process will ask you to create an account, match the private mobile number already associated with the listing, verify control of that number and submit the claim for moderation. Your mobile number and date of birth will never appear on the public profile.</p><div className="privacy-reminder">This example profile is fictional. The claim form is not active yet; we are building the secure matching and verification process before accepting claims.</div><button className="primary-btn full" onClick={() => setShowClaim(false)}>Close</button></section></div>}
     </main>
   );
 }
