@@ -530,3 +530,9 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 .rating-flag.red{color:#922b35;background:#f7d0d3;border:1px solid #e5a0a6}
 .profile-page-stats strong .rating-flag{width:20px;height:20px;font-size:12px}
 .review-item-top .rating-flag{width:17px;height:17px;margin-left:3px;font-size:10px;vertical-align:-2px}
+
+/* Keep each review score and its flag vertically centred on one line. */
+.profile-review-item .review-item-top{align-items:center}
+.profile-review-item .review-item-top>span:last-child{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;line-height:1.2;text-align:right}
+.profile-review-item .review-item-top .rating-flag{flex:0 0 17px;margin:0;vertical-align:0}
+@media(max-width:520px){.profile-review-item .review-item-top{align-items:flex-start}.profile-review-item .review-item-top>span:last-child{flex-wrap:wrap}}
