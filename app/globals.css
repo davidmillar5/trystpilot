@@ -230,3 +230,11 @@ footer>span:nth-of-type(2){grid-column:2;grid-row:2;text-align:right}
 .pathway-platforms .grindr img{background:#ffcf32}
 .pathway-platforms .platform-app b{font-size:9px;font-weight:600}
 @media(max-width:480px){.pathway-platforms{gap:12px 10px}.pathway-platforms .platform-app img{width:44px;height:44px;padding:11px}.pathway-platforms .platform-app{min-width:49px}}
+
+
+/* Reliable built-in marks for brands without dependable icon CDN assets */
+.pathway-platforms .platform-glyph{display:grid;place-items:center;width:48px;height:48px;border-radius:13px;box-shadow:0 3px 9px #160d1d35;font-family:Arial,Helvetica,sans-serif;font-weight:800;line-height:1}
+.pathway-platforms .hinge-glyph{background:#171717;color:#fff;font-family:Georgia,serif;font-size:30px;letter-spacing:-3px}
+.pathway-platforms .bumble-glyph{background:#ffc629;color:#171717;font-size:31px}
+.pathway-platforms .grindr-glyph{background:#ffcf32;color:#171717;font-size:27px;letter-spacing:-2px}
+@media(max-width:480px){.pathway-platforms .platform-glyph{width:44px;height:44px}.pathway-platforms .hinge-glyph{font-size:27px}.pathway-platforms .bumble-glyph{font-size:28px}.pathway-platforms .grindr-glyph{font-size:25px}}
