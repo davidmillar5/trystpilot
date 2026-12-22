@@ -159,6 +159,26 @@ export default function Home() {
 
       <section className="intro-strip"><div><span className="strip-number">01</span><span>Read real-world perspectives</span></div><div><span className="strip-number">02</span><span>Share with care and honesty</span></div><div><span className="strip-number">03</span><span>Help make dating more transparent</span></div></section>
 
+      <section className="pathways" aria-label="Ways to use Trystpilot">
+        <article className="pathway-card pathway-feedback">
+          <div className="pathway-content">
+            <span className="pathway-icon">♡</span>
+            <h2>Give feedback</h2>
+            <p>Share your honest, first-hand experiences of people you have dated. Help others make more informed decisions and recognise the good experiences too.</p>
+          </div>
+          <button className="pathway-link" onClick={() => { setShowForm(true); setSubmitted(false); }}>Leave feedback <span>↗</span></button>
+        </article>
+        <article className="pathway-card pathway-claim">
+          <div className="pathway-content">
+            <span className="pathway-icon">✦</span>
+            <h2>Claim feedback</h2>
+            <p>Claim your Trystpilot profile and share its link on dating apps or with potential dates. Let your past experiences help build trust before you meet.</p>
+            <div className="pathway-platforms" aria-label="Examples of dating platforms"><span>Hinge</span><span>Tinder</span><span>Bumble</span></div>
+          </div>
+          <a className="pathway-link" href="/claim">Build your profile <span>↗</span></a>
+        </article>
+      </section>
+
       <section className="reviews-section" id="reviews">
         <div className="section-heading"><div><div className="eyebrow dark"><span className="eyebrow-line" /> THE COMMUNITY JOURNAL</div><h2>Experiences worth<br /><em>learning from.</em></h2></div><p>Every story is a perspective, not a verdict. Browse thoughtful accounts shared to help others navigate modern relationships.</p></div>
         <div className="search-wrap"><span>⌕</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search experiences, topics or themes..." aria-label="Search experiences" /></div>
