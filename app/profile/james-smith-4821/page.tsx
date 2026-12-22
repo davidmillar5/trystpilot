@@ -47,6 +47,19 @@ export default function ExampleProfile() {
           </div>
         </section>
 
+        <section className="example-bio-panel">
+          <div>
+            <h2>A little about James</h2>
+            <p>I'm an easy-going, positive person who enjoys good conversation, weekends away, trying new restaurants and spending time with friends. I value honesty, kindness and a good sense of humour.</p>
+          </div>
+          <div className="example-socials">
+            <h3>Find me online</h3>
+            <p><strong>Instagram</strong> <span>@james_example</span></p>
+            <p><strong>Website</strong> <span>www.example.com</span></p>
+          </div>
+          <p className="example-profile-hint">Example only — when claiming a profile, you can add your own short biography and choose whether to include links to your social profiles or website.</p>
+        </section>
+
         <section className="profile-review-list">
           <h2>Experiences linked to James</h2>
           <article className="profile-review-item">
