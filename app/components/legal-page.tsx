@@ -1,6 +1,7 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 export type LegalSection = { title: string; body: string[]; bullets?: string[] };
-export default function LegalPage({ label, title, intro, updated = "22 December 2026", sections, notice }: { label: string; title: string; intro: string; updated?: string; sections: LegalSection[]; notice?: string }) {
+export default function LegalPage({ label, title, intro, updated = "22 December 2026", sections, notice }: { label: string; title: ReactNode; intro: string; updated?: string; sections: LegalSection[]; notice?: string }) {
   return <main className="portal-page"><header className="portal-header"><Link href="/"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" /></Link><Link href="/">Back to home ↗</Link></header><article className="portal-card portal-wide legal-card"><div className="eyebrow dark">{label}</div><h1>{title}</h1><p className="legal-intro">{intro}</p><p className="legal-updated">Last updated: {updated}</p>{notice && <div className="privacy-reminder legal-notice">{notice}</div>}<nav className="legal-toc" aria-label="On this page"><strong>On this page</strong>{sections.map((s,i)=><a key={s.title} href={`#section-${i+1}`}>{s.title}</a>)}</nav>{sections.map((s,i)=><section className="legal-section" id={`section-${i+1}`} key={s.title}><h2>{i+1}. {s.title}</h2>{s.body.map((p,j)=><p key={j}>{p}</p>)}{s.bullets && <ul>{s.bullets.map((b,j)=><li key={j}>{b}</li>)}</ul>}</section>)}<div className="legal-bottom"><Link href="/privacy">Privacy</Link><Link href="/community-standards">Community standards</Link><Link href="/review-policy">Review policy</Link><Link href="/terms">Terms</Link><Link href="/cookies">Cookies</Link></div></article></main>;
 }
