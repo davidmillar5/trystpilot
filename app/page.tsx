@@ -174,12 +174,12 @@ export default function Home() {
             <h2>Claim feedback</h2>
             <p>Claim your Trystpilot profile, share your profile link on dating apps or directly with potential dates, and let your past experiences help build trust before you meet.</p>
             <div className="pathway-platforms" aria-label="Examples of dating platforms">
-              <span className="platform-app hinge"><span className="platform-glyph hinge-glyph" aria-hidden="true">H</span><b>Hinge</b></span>
+              <span className="platform-app hinge"><img src="https://iconsdb.app/api/v1/icon/app-icons/hinge-dating-app-match-date.png?size=512" alt="Hinge app icon" /><b>Hinge</b></span>
               <span className="platform-app tinder"><img src="https://cdn.simpleicons.org/tinder/FFFFFF" alt="" /><b>Tinder</b></span>
-              <span className="platform-app bumble"><span className="platform-glyph bumble-glyph" aria-hidden="true">✿</span><b>Bumble</b></span>
+              <span className="platform-app bumble"><img src="https://iconsdb.app/api/v1/icon/app-icons/bumble-dating-app-meet-date.png?size=512" alt="Bumble app icon" /><b>Bumble</b></span>
               <span className="platform-app badoo"><img src="https://cdn.simpleicons.org/badoo/FFFFFF" alt="" /><b>Badoo</b></span>
               <span className="platform-app okcupid"><img src="https://cdn.simpleicons.org/okcupid/FFFFFF" alt="" /><b>OkCupid</b></span>
-              <span className="platform-app grindr"><span className="platform-glyph grindr-glyph" aria-hidden="true">G</span><b>Grindr</b></span>
+              <span className="platform-app grindr"><img src="https://appicons.co/icons/1998" alt="Grindr app icon" /><b>Grindr</b></span>
             </div>
           </div>
           <a className="pathway-link" href="/claim">Build your profile <span>↗</span></a>
