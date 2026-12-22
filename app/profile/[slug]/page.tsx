@@ -135,7 +135,7 @@ export default function PublicProfilePage() {
           {profile.biography && <p>{profile.biography}</p>}
           {!!profile.interests?.length && <p><strong>Interests:</strong> {profile.interests.join(" · ")}</p>}
           <div className="profile-page-stats">
-            <div><strong>{average}{average !== "—" ? "/5 " : ""}{averageValue !== null && <span className={`rating-flag ${flagTone(averageValue)}`} role="img" aria-label={flagLabel(averageValue)} title={flagLabel(averageValue)}>⚑</span>}</strong><span>Average rating</span></div>
+            <div><strong>{average}{average !== "—" ? "/5 " : ""}{averageValue !== null && <span className={`rating-flag ${flagTone(averageValue)}`} role="img" aria-label={flagLabel(averageValue)} title={flagLabel(averageValue)}>⚑︎</span>}</strong><span>Average rating</span></div>
             <div><strong>{reviews.length}</strong><span>Approved reviews</span></div>
             <div><strong>{new Set(reviews.map(item => item.category)).size}</strong><span>Categories</span></div>
           </div>
@@ -151,7 +151,7 @@ export default function PublicProfilePage() {
           <h2>Approved experiences</h2>
           {reviews.length ? reviews.map(review => (
             <article className="profile-review-item" key={review.id}>
-              <div className="review-item-top"><span>{review.category === "Casual & Hookups" ? "Casual Connections" : review.category}</span><span>{review.rating}/5 <span className={`rating-flag ${flagTone(review.rating)}`} role="img" aria-label={flagLabel(review.rating)} title={flagLabel(review.rating)}>⚑</span> · {new Date(review.created_at).toLocaleDateString("en-GB")}</span></div>
+              <div className="review-item-top"><span>{review.category === "Casual & Hookups" ? "Casual Connections" : review.category}</span><span>{review.rating}/5 <span className={`rating-flag ${flagTone(review.rating)}`} role="img" aria-label={flagLabel(review.rating)} title={flagLabel(review.rating)}>⚑︎</span> · {new Date(review.created_at).toLocaleDateString("en-GB")}</span></div>
               <h3>{review.headline}</h3>
               <p>{review.body}</p>
               <small>{review.reviewer_is_anonymous || !review.reviewer_display_name ? "Anonymous reviewer" : review.reviewer_display_name}</small>
