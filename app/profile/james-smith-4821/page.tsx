@@ -41,7 +41,7 @@ export default function ExampleProfile() {
           </div>
           <p>This example shows how a claimed profile could bring together approved reviews linked to one person. The public profile displays a first name only.</p>
           <div className="profile-page-stats">
-            <div><strong>4.8/5</strong><span>Illustrative average</span></div>
+            <div><strong>4.8/5 <span className="rating-flag green" role="img" aria-label="Green flag: positive rating" title="Positive rating">⚑</span></strong><span>Illustrative average</span></div>
             <div><strong>6</strong><span>Published reviews</span></div>
             <div><strong>3</strong><span>Categories</span></div>
           </div>
@@ -57,10 +57,10 @@ export default function ExampleProfile() {
             <span className="example-section-kicker">AROUND THE WEB</span>
             <h3>Find me on social</h3>
             <div className="example-social-list">
-              <div className="example-social-chip"><strong>Instagram</strong><small>@james_example</small></div>
-              <div className="example-social-chip"><strong>Facebook</strong><small>James Example</small></div>
-              <div className="example-social-chip"><strong>TikTok</strong><small>@james_example</small></div>
-              <div className="example-social-chip"><strong>X</strong><small>@james_example</small></div>
+              <a className="example-social-chip" href="https://www.instagram.com/james_example/" target="_blank" rel="noreferrer"><strong>Instagram</strong><small>@james_example ↗</small></a>
+              <a className="example-social-chip" href="https://www.facebook.com/james.example/" target="_blank" rel="noreferrer"><strong>Facebook</strong><small>James Example ↗</small></a>
+              <a className="example-social-chip" href="https://www.tiktok.com/@james_example" target="_blank" rel="noreferrer"><strong>TikTok</strong><small>@james_example ↗</small></a>
+              <a className="example-social-chip" href="https://x.com/james_example" target="_blank" rel="noreferrer"><strong>X</strong><small>@james_example ↗</small></a>
             </div>
           </div>
           <p className="example-profile-hint">A claimed profile can include a short bio and optional links to social accounts. Add only the details you’re comfortable sharing publicly.</p>
@@ -80,7 +80,7 @@ export default function ExampleProfile() {
         <section className="profile-review-list">
           <h2>Experiences linked to James</h2>
           <article className="profile-review-item">
-            <div className="review-item-top"><span>Dating</span><span>★★★★★ · Example review</span></div>
+            <div className="review-item-top"><span>Dating</span><span>★★★★★ <span className="rating-flag green" role="img" aria-label="Green flag: positive rating" title="Positive rating">⚑</span> · Example review</span></div>
             <h3>A genuinely thoughtful first date</h3>
             <p>Good communication, clear plans and a relaxed experience. I felt comfortable and respected throughout.</p>
           </article>
@@ -90,7 +90,7 @@ export default function ExampleProfile() {
             <p>Really enjoyed getting to know this person. They were considerate, open and thoughtful.</p>
           </article>
           <article className="profile-review-item">
-            <div className="review-item-top"><span>Casual Connections</span><span>★★★★☆ · Example review</span></div>
+            <div className="review-item-top"><span>Casual Connections</span><span>★★★★☆ <span className="rating-flag green" role="img" aria-label="Green flag: positive rating" title="Positive rating">⚑</span> · Example review</span></div>
             <h3>Clear expectations make a difference</h3>
             <p>We were both open about what we wanted, which made the experience positive and straightforward.</p>
           </article>
