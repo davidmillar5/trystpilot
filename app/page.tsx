@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-const categories = ["All experiences", "Dating", "Relationships", "Casual & Hookups"];
+const categories = ["All experiences", "Dating", "Relationships", "Casual & Hookups"];\nconst categoryLabel = (value: string) => value === "Casual & Hookups" ? "Casual Connections" : value;
 const examples = [
   { category: "Dating", rating: "4.0", title: "A genuinely thoughtful first date", body: "Good communication, clear plans and a relaxed experience. An example review showing the kind of first-person feedback this community is for.", tag: "Communication", date: "Example review" },
   { category: "Relationships", rating: "2.0", title: "We wanted different things", body: "The experience became difficult when expectations were not discussed openly. This sample demonstrates a measured, personal account.", tag: "Expectations", date: "Example review" },
@@ -199,9 +199,9 @@ export default function Home() {
           <label>Gender<select value={searchGender} onChange={e => setSearchGender(e.target.value)}><option value="">Any gender</option><option value="Woman">Woman</option><option value="Man">Man</option><option value="Non-binary">Non-binary</option><option value="Prefer not to say">Prefer not to say</option></select></label>
           <button className="primary-btn" onClick={runAdvancedSearch} disabled={searching}>{searching ? "Searching…" : "Search profiles"} ↗</button>
         </div>}
-        {hasSearched && <div className="live-search-results"><h3>Search results</h3>{searchMessage && <p>{searchMessage}</p>}{liveResults.map(person => <article key={person.id}><div><strong>{person.public_first_name}</strong><span>{person.town}{person.gender ? ` · ${person.gender}` : ""}</span></div>{person.reviews?.map((review:any) => <p key={review.id}><b>{review.category} · {review.rating}/5</b> — {review.headline}<br />{review.body}</p>)}<a href={`/profile/${person.public_slug}`}>View profile ↗</a></article>)}</div>}
-        <div className="filters">{categories.map(item => <button key={item} className={category === item ? "filter active" : "filter"} onClick={() => setCategory(item)}>{item}</button>)}</div>
-        <div className="review-grid">{visible.map((item, i) => <article className="review-card" key={item.title}><div className="card-top"><span className="card-category">{item.category}</span><span className="card-date">{item.date}</span></div><div className="rating"><strong>{item.rating}</strong><span>★ ★ ★ ★ ★</span></div><h3>{item.title}</h3><p>{item.body}</p><div className="card-bottom"><span className="topic-tag">{item.tag}</span><span className="read-more">Sample story ↗</span></div></article>)}</div>
+        {hasSearched && <div className="live-search-results"><h3>Search results</h3>{searchMessage && <p>{searchMessage}</p>}{liveResults.map(person => <article key={person.id}><div><strong>{person.public_first_name}</strong><span>{person.town}{person.gender ? ` · ${person.gender}` : ""}</span></div>{person.reviews?.map((review:any) => <p key={review.id}><b>{categoryLabel(review.category)} · {review.rating}/5</b> — {review.headline}<br />{review.body}</p>)}<a href={`/profile/${person.public_slug}`}>View profile ↗</a></article>)}</div>}
+        <div className="filters">{categories.map(item => <button key={item} className={category === item ? "filter active" : "filter"} onClick={() => setCategory(item)}>{categoryLabel(item)}</button>)}</div>
+        <div className="review-grid">{visible.map((item, i) => <article className="review-card" key={item.title}><div className="card-top"><span className="card-category">{categoryLabel(item.category)}</span><span className="card-date">{item.date}</span></div><div className="rating"><strong>{item.rating}</strong><span>★ ★ ★ ★ ★</span></div><h3>{item.title}</h3><p>{item.body}</p><div className="card-bottom"><span className="topic-tag">{item.tag}</span><span className="read-more">Sample story ↗</span></div></article>)}</div>
         {visible.length === 0 && <p className="empty">No sample experiences match that search. Try another term or category.</p>}
         <p className="sample-note">These are illustrative sample reviews, not real people or real submissions.</p>
       </section>
