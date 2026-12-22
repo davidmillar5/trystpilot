@@ -257,3 +257,12 @@ footer>span:nth-of-type(2){grid-column:2;grid-row:2;text-align:right}
 .pathway-example-review p{font-size:10px;line-height:1.65;color:#766a7d}
 .pathway-claim .platforms-more{margin:10px 0 0;font-size:10px;font-weight:700;letter-spacing:.4px;color:#e7d9ed}
 @media(max-width:800px){.pathway-feedback .pathway-example-review{margin-top:16px}}
+
+
+/* Header account actions: create account and sign in sit together at the right. */
+.header-actions .header-register,.header-actions .header-signin{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 15px;font-size:11px;font-weight:700;white-space:nowrap}
+.header-actions .header-register{color:#fff;background:var(--purple);border:1px solid var(--purple);border-radius:3px}
+.header-actions .header-signin{color:var(--purple);border:1px solid #d9c9e1;border-radius:3px}
+.header-actions .header-register:hover{background:#5b376f}
+.header-actions .header-signin:hover{background:#f4eef7}
+@media(max-width:800px){.header-actions .header-register,.header-actions .header-signin{min-height:34px;padding:0 10px;font-size:10px}}
