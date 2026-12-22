@@ -60,7 +60,7 @@ export default function ExampleProfile() {
             <p>Really enjoyed getting to know this person. They were considerate, open and thoughtful.</p>
           </article>
           <article className="profile-review-item">
-            <div className="review-item-top"><span>Casual &amp; Hookups</span><span>★★★★☆ · Example review</span></div>
+            <div className="review-item-top"><span>Casual Connections</span><span>★★★★☆ · Example review</span></div>
             <h3>Clear expectations make a difference</h3>
             <p>We were both open about what we wanted, which made the experience positive and straightforward.</p>
           </article>
