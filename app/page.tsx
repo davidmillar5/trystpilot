@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 
 const categories = ["All experiences", "Dating", "Relationships", "Casual & Hookups"];
 const categoryLabel = (value: string) => value === "Casual & Hookups" ? "Casual Connections" : value;
+function StarRating({ score, className = "" }: { score: number; className?: string }) { return <span className={`rating-stars ${className}`} role="img" aria-label={`${score} out of 5 stars`}>{[1,2,3,4,5].map((star) => <span className={star <= Math.round(score) ? "filled" : "empty"} key={star}>{star <= Math.round(score) ? "★" : "☆"}</span>)}</span>; }
+
 const ratingFlagTone = (value: string) => Number(value) >= 3.6 ? "green" : Number(value) >= 3 ? "amber" : "red";
 const ratingFlagLabel = (value: string) => Number(value) >= 3.6 ? "Green flag: positive rating" : Number(value) >= 3 ? "Amber flag: mixed rating" : "Red flag: low rating";
 const examples = [
@@ -131,13 +133,13 @@ export default function Home() {
         <div className="hero-note"><span className="note-star">✳</span> Built around respect, privacy and first-hand experiences.</div>
         <div className="hero-review-stack" aria-label="Illustrative example reviews">
           <article className="hero-review hero-review-back">
-            <div className="hero-review-top"><span>RELATIONSHIPS</span><strong>4.0 <i>★★★★★</i></strong></div>
+            <div className="hero-review-top"><span>RELATIONSHIPS</span><strong>4.0 <StarRating score={4} /></strong></div>
             <h3>Kindness matters</h3>
             <p>“I felt listened to and appreciated. The little things made the difference.”</p>
             <small>Illustrative example</small>
           </article>
           <article className="hero-review hero-review-front">
-            <div className="hero-review-top"><span>DATING</span><strong>5.0 <i>★★★★★</i></strong></div>
+            <div className="hero-review-top"><span>DATING</span><strong>5.0 <StarRating score={5} /></strong></div>
             <h3>A lovely first date</h3>
             <p>“Easy conversation, thoughtful plans and a genuinely comfortable experience.”</p>
             <small>Illustrative example</small>
@@ -168,7 +170,7 @@ export default function Home() {
             <span className="pathway-icon">♡</span>
             <h2>Give feedback</h2>
             <p>Share honest, first-hand feedback about your experience — positive, negative or somewhere in between. Help others make more informed dating decisions.</p>
-            <div className="pathway-example-review"><div className="pathway-example-rating"><strong>5.0</strong><span>★★★★★</span><small>EXAMPLE REVIEW</small></div><h3>A genuinely lovely first date</h3><p>“Conversation flowed naturally, plans were thoughtful and I felt comfortable being myself. A really positive experience.”</p></div>
+            <div className="pathway-example-review"><div className="pathway-example-rating"><strong>5.0</strong><StarRating score={5} /><small>EXAMPLE REVIEW</small></div><h3>A genuinely lovely first date</h3><p>“Conversation flowed naturally, plans were thoughtful and I felt comfortable being myself. A really positive experience.”</p></div>
           </div>
           <button className="pathway-link" onClick={() => { setShowForm(true); setSubmitted(false); }}>Leave feedback <span>↗</span></button>
         </article>
@@ -204,7 +206,7 @@ export default function Home() {
         </div>}
         {hasSearched && <div className="live-search-results"><h3>Search results</h3>{searchMessage && <p>{searchMessage}</p>}{liveResults.map(person => <article key={person.id}><div><strong>{person.public_first_name}</strong><span>{person.town}{person.gender ? ` · ${person.gender}` : ""}</span></div>{person.reviews?.map((review:any) => <p key={review.id}><b>{categoryLabel(review.category)} · {review.rating}/5</b> — {review.headline}<br />{review.body}</p>)}<a href={`/profile/${person.public_slug}`}>View profile ↗</a></article>)}</div>}
         <div className="filters">{categories.map(item => <button key={item} className={category === item ? "filter active" : "filter"} onClick={() => setCategory(item)}>{categoryLabel(item)}</button>)}</div>
-        <div className="review-grid">{visible.map((item, i) => <article className="review-card" key={item.title}><div className="card-top"><span className="card-category">{categoryLabel(item.category)}</span><span className="card-date">{item.date}</span></div><div className="rating"><strong>{item.rating}</strong><span>★ ★ ★ ★ ★</span><span className={`rating-flag ${ratingFlagTone(item.rating)}`} role="img" aria-label={ratingFlagLabel(item.rating)} title={ratingFlagLabel(item.rating)}>⚑︎</span></div><h3>{item.title}</h3><p>{item.body}</p><div className="card-bottom"><span className="topic-tag">{item.tag}</span><span className="read-more">Sample story ↗</span></div></article>)}</div>
+        <div className="review-grid">{visible.map((item, i) => <article className="review-card" key={item.title}><div className="card-top"><span className="card-category">{categoryLabel(item.category)}</span><span className="card-date">{item.date}</span></div><div className="rating"><strong>{item.rating}</strong><StarRating score={Number(item.rating)} /><span className={`rating-flag ${ratingFlagTone(item.rating)}` role="img" aria-label={ratingFlagLabel(item.rating)} title={ratingFlagLabel(item.rating)}>⚑︎</span></div><h3>{item.title}</h3><p>{item.body}</p><div className="card-bottom"><span className="topic-tag">{item.tag}</span><span className="read-more">Sample story ↗</span></div></article>)}</div>
         {visible.length === 0 && <p className="empty">No sample experiences match that search. Try another term or category.</p>}
         <p className="sample-note">These are illustrative sample reviews, not real people or real submissions.</p>
       </section>
