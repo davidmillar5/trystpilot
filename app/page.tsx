@@ -165,6 +165,7 @@ export default function Home() {
             <span className="pathway-icon">♡</span>
             <h2>Give feedback</h2>
             <p>Share honest, first-hand feedback about your experience — positive, negative or somewhere in between. Help others make more informed dating decisions.</p>
+            <div className="pathway-example-review"><div className="pathway-example-rating"><strong>5.0</strong><span>★★★★★</span><small>EXAMPLE REVIEW</small></div><h3>A genuinely lovely first date</h3><p>“Conversation flowed naturally, plans were thoughtful and I felt comfortable being myself. A really positive experience.”</p></div>
           </div>
           <button className="pathway-link" onClick={() => { setShowForm(true); setSubmitted(false); }}>Leave feedback <span>↗</span></button>
         </article>
@@ -179,8 +180,9 @@ export default function Home() {
               <span className="platform-app bumble"><img src="https://iconsdb.app/api/v1/icon/app-icons/bumble-dating-app-meet-date.png?size=512" alt="Bumble app icon" /><b>Bumble</b></span>
               <span className="platform-app badoo"><img src="https://cdn.simpleicons.org/badoo/FFFFFF" alt="" /><b>Badoo</b></span>
               <span className="platform-app okcupid"><img src="https://cdn.simpleicons.org/okcupid/FFFFFF" alt="" /><b>OkCupid</b></span>
-              <span className="platform-app grindr"><img src="https://appicons.co/icons/1998" alt="Grindr app icon" /><b>Grindr</b></span>
+              <span className="platform-app grindr"><img src="https://cdn-1.webcatalog.io/catalog/grindr/grindr-icon.png?v=1769992357032" alt="Grindr app icon" /><b>Grindr</b></span>
             </div>
+            <p className="platforms-more">+ many more</p>
           </div>
           <a className="pathway-link" href="/claim">Build your profile <span>↗</span></a>
         </article>
