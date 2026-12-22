@@ -536,3 +536,11 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 .profile-review-item .review-item-top>span:last-child{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;line-height:1.2;text-align:right}
 .profile-review-item .review-item-top .rating-flag{flex:0 0 17px;margin:0;vertical-align:0}
 @media(max-width:520px){.profile-review-item .review-item-top{align-items:flex-start}.profile-review-item .review-item-top>span:last-child{flex-wrap:wrap}}
+
+/* Consistent five-star display: filled stars show the score; outlines show the remainder. */
+.rating-stars{display:inline-flex!important;align-items:center;gap:2px;white-space:nowrap;letter-spacing:0!important;font-size:15px!important;line-height:1;vertical-align:middle}
+.rating-stars .filled{color:#a77cc0!important}
+.rating-stars .empty{color:#d9d0df!important}
+.hero-review-top .rating-stars{font-size:11px!important}
+.pathway-example-rating .rating-stars{font-size:12px!important}
+.review-item-top .rating-stars{font-size:13px!important}
