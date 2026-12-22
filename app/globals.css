@@ -525,8 +525,8 @@ a.example-social-chip{color:inherit;text-decoration:none;cursor:pointer;transiti
 a.example-social-chip:hover{background:#f8f3fa;border-color:#b99bc9;transform:translateY(-1px)}
 a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px}
 .rating-flag{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;margin-left:5px;border-radius:50%;font-family:Arial,sans-serif;font-size:12px;line-height:1;vertical-align:2px}
-.rating-flag.green{color:#23734b;background:#e5f3eb}
-.rating-flag.amber{color:#95630a;background:#fff2d5}
-.rating-flag.red{color:#a63d46;background:#fae8e9}
+.rating-flag.green{color:#145c35;background:#ccebd7;border:1px solid #8fc9a5}
+.rating-flag.amber{color:#805000;background:#ffe3a3;border:1px solid #e8bd58}
+.rating-flag.red{color:#922b35;background:#f7d0d3;border:1px solid #e5a0a6}
 .profile-page-stats strong .rating-flag{width:20px;height:20px;font-size:12px}
 .review-item-top .rating-flag{width:17px;height:17px;margin-left:3px;font-size:10px;vertical-align:-2px}
