@@ -48,16 +48,22 @@ export default function ExampleProfile() {
         </section>
 
         <section className="example-bio-panel">
-          <div>
+          <div className="example-bio-copy">
+            <span className="example-section-kicker">GET TO KNOW ME</span>
             <h2>A little about James</h2>
-            <p>I'm an easy-going, positive person who enjoys good conversation, weekends away, trying new restaurants and spending time with friends. I value honesty, kindness and a good sense of humour.</p>
+            <p>Easy-going, positive and always up for a laugh. I enjoy good conversation, weekends away, discovering new places and spending time with friends. Honesty, kindness and a good sense of humour go a long way.</p>
           </div>
           <div className="example-socials">
-            <h3>Find me online</h3>
-            <p><strong>Instagram</strong> <span>@james_example</span></p>
-            <p><strong>Website</strong> <span>www.example.com</span></p>
+            <span className="example-section-kicker">AROUND THE WEB</span>
+            <h3>Find me on social</h3>
+            <div className="example-social-list">
+              <div className="example-social-chip"><span className="example-social-icon">◎</span><span><strong>Instagram</strong><small>@james_example</small></span></div>
+              <div className="example-social-chip"><span className="example-social-icon">f</span><span><strong>Facebook</strong><small>James Example</small></span></div>
+              <div className="example-social-chip"><span className="example-social-icon">♪</span><span><strong>TikTok</strong><small>@james_example</small></span></div>
+              <div className="example-social-chip"><span className="example-social-icon">𝕏</span><span><strong>X</strong><small>@james_example</small></span></div>
+            </div>
           </div>
-          <p className="example-profile-hint">Example only — when claiming a profile, you can add your own short biography and choose whether to include links to your social profiles or website.</p>
+          <p className="example-profile-hint">A claimed profile can include a short bio and optional links to social accounts. Add only the details you’re comfortable sharing publicly.</p>
         </section>
 
         <section className="profile-review-list">
