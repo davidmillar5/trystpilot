@@ -174,12 +174,12 @@ export default function Home() {
             <h2>Claim feedback</h2>
             <p>Claim your Trystpilot profile, share your profile link on dating apps or directly with potential dates, and let your past experiences help build trust before you meet.</p>
             <div className="pathway-platforms" aria-label="Examples of dating platforms">
-              <span><img src="https://cdn.simpleicons.org/hinge/FFFFFF" alt="" />Hinge</span>
-              <span><img src="https://cdn.simpleicons.org/tinder/FFFFFF" alt="" />Tinder</span>
-              <span><img src="https://cdn.simpleicons.org/bumble/FFFFFF" alt="" />Bumble</span>
-              <span><img src="https://cdn.simpleicons.org/badoo/FFFFFF" alt="" />Badoo</span>
-              <span><img src="https://cdn.simpleicons.org/okcupid/FFFFFF" alt="" />OkCupid</span>
-              <span><img src="https://cdn.simpleicons.org/grindr/FFFFFF" alt="" />Grindr</span>
+              <span className="platform-app hinge"><img src="https://cdn.simpleicons.org/hinge/FFFFFF" alt="" /><b>Hinge</b></span>
+              <span className="platform-app tinder"><img src="https://cdn.simpleicons.org/tinder/FFFFFF" alt="" /><b>Tinder</b></span>
+              <span className="platform-app bumble"><img src="https://cdn.simpleicons.org/bumble/171717" alt="" /><b>Bumble</b></span>
+              <span className="platform-app badoo"><img src="https://cdn.simpleicons.org/badoo/FFFFFF" alt="" /><b>Badoo</b></span>
+              <span className="platform-app okcupid"><img src="https://cdn.simpleicons.org/okcupid/FFFFFF" alt="" /><b>OkCupid</b></span>
+              <span className="platform-app grindr"><img src="https://cdn.simpleicons.org/grindr/171717" alt="" /><b>Grindr</b></span>
             </div>
           </div>
           <a className="pathway-link" href="/claim">Build your profile <span>↗</span></a>
