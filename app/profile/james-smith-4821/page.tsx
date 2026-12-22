@@ -57,13 +57,24 @@ export default function ExampleProfile() {
             <span className="example-section-kicker">AROUND THE WEB</span>
             <h3>Find me on social</h3>
             <div className="example-social-list">
-              <div className="example-social-chip"><span className="example-social-icon">◎</span><span><strong>Instagram</strong><small>@james_example</small></span></div>
-              <div className="example-social-chip"><span className="example-social-icon">f</span><span><strong>Facebook</strong><small>James Example</small></span></div>
-              <div className="example-social-chip"><span className="example-social-icon">♪</span><span><strong>TikTok</strong><small>@james_example</small></span></div>
-              <div className="example-social-chip"><span className="example-social-icon">𝕏</span><span><strong>X</strong><small>@james_example</small></span></div>
+              <div className="example-social-chip"><strong>Instagram</strong><small>@james_example</small></div>
+              <div className="example-social-chip"><strong>Facebook</strong><small>James Example</small></div>
+              <div className="example-social-chip"><strong>TikTok</strong><small>@james_example</small></div>
+              <div className="example-social-chip"><strong>X</strong><small>@james_example</small></div>
             </div>
           </div>
           <p className="example-profile-hint">A claimed profile can include a short bio and optional links to social accounts. Add only the details you’re comfortable sharing publicly.</p>
+        </section>
+
+        <section className="example-gallery-panel">
+          <div className="example-gallery-heading">
+            <div><span className="example-section-kicker">A LITTLE MORE TO SHARE</span><h2>Photo gallery</h2></div>
+            <span className="example-gallery-optional">OPTIONAL</span>
+          </div>
+          <div className="example-gallery-empty">
+            <span className="example-gallery-plus">＋</span>
+            <div><strong>Your photos, your choice</strong><p>People who claim their profile can optionally add a small gallery of photos. Nothing needs to be added.</p></div>
+          </div>
         </section>
 
         <section className="profile-review-list">
