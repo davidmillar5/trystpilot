@@ -85,7 +85,7 @@ export default function ExampleProfile() {
             <p>Good communication, clear plans and a relaxed experience. I felt comfortable and respected throughout.</p>
           </article>
           <article className="profile-review-item">
-            <div className="review-item-top"><span>Relationships</span><span>★★★★★ · Example review</span></div>
+            <div className="review-item-top"><span>Relationships</span><span>★★★★★ <span className="rating-flag green" role="img" aria-label="Green flag: positive rating" title="Positive rating">⚑︎</span> · Example review</span></div>
             <h3>Genuinely caring</h3>
             <p>Really enjoyed getting to know this person. They were considerate, open and thoughtful.</p>
           </article>
