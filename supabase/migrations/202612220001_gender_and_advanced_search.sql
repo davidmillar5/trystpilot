@@ -2,9 +2,10 @@
 alter table public.reviewed_people add column if not exists gender text
   check (gender is null or gender in ('Woman','Man','Non-binary','Prefer not to say'));
 
+create extension if not exists pg_trgm;
+
 create index if not exists reviewed_people_first_name_search_idx on public.reviewed_people using gin (public_first_name gin_trgm_ops);
 create index if not exists reviewed_people_town_search_idx on public.reviewed_people using gin (town gin_trgm_ops);
-create extension if not exists pg_trgm;
 
 create or replace function public.submit_experience(
   p_first_name text, p_town text, p_category text, p_rating integer,
