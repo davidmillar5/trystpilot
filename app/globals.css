@@ -170,3 +170,16 @@ footer>span:nth-of-type(2){grid-column:2;grid-row:2;text-align:right}
 .hero-review-small{top:260px;right:5px;width:255px;transform:rotate(3deg);z-index:3}
 @media(max-width:1050px){.hero-review-stack{right:3%;transform:scale(.82);transform-origin:top right;opacity:.9}.hero{padding-left:8%;padding-right:8%}.hero-copy{max-width:440px}}
 @media(max-width:800px){.hero-review-stack{display:none}}
+
+
+/* A loose cluster of overlapping review speech bubbles. */
+.hero-review{border-radius:20px;padding:17px 19px 14px;box-shadow:0 18px 48px #160d1d42}
+.hero-review:after{content:"";position:absolute;bottom:-10px;left:32px;width:18px;height:18px;background:#fff;border-right:1px solid #eadfed;border-bottom:1px solid #eadfed;transform:rotate(45deg)}
+.hero-review-back{top:8px;right:5px;transform:rotate(7deg);width:270px}
+.hero-review-front{top:118px;left:0;transform:rotate(-6deg);width:285px}
+.hero-review-small{top:260px;right:4px;width:245px;transform:rotate(4deg)}
+.hero-review-bubble{width:220px;padding:15px 17px}
+.hero-review-bubble p{margin:10px 0 0;font-size:10px}
+.hero-review-four{top:55px;left:8px;transform:rotate(-11deg);z-index:4}
+.hero-review-five{top:235px;left:35px;transform:rotate(8deg);z-index:5}
+@media(max-width:800px){.hero-review-stack{display:none}}
