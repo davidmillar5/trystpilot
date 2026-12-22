@@ -238,3 +238,10 @@ footer>span:nth-of-type(2){grid-column:2;grid-row:2;text-align:right}
 .pathway-platforms .bumble-glyph{background:#ffc629;color:#171717;font-size:31px}
 .pathway-platforms .grindr-glyph{background:#ffcf32;color:#171717;font-size:27px;letter-spacing:-2px}
 @media(max-width:480px){.pathway-platforms .platform-glyph{width:44px;height:44px}.pathway-platforms .hinge-glyph{font-size:27px}.pathway-platforms .bumble-glyph{font-size:28px}.pathway-platforms .grindr-glyph{font-size:25px}}
+
+
+/* Preserve the supplied full-colour app icon artwork for Hinge, Bumble and Grindr */
+.pathway-platforms .platform-app.hinge img,
+.pathway-platforms .platform-app.bumble img,
+.pathway-platforms .platform-app.grindr img{width:48px;height:48px;padding:0;border-radius:13px;object-fit:cover;background:transparent;box-shadow:0 3px 9px #160d1d35}
+@media(max-width:480px){.pathway-platforms .platform-app.hinge img,.pathway-platforms .platform-app.bumble img,.pathway-platforms .platform-app.grindr img{width:44px;height:44px}}
