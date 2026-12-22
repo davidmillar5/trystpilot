@@ -121,6 +121,14 @@ export default function Home() {
             <p>“We were both honest about what we wanted.”</p>
             <small>Illustrative example</small>
           </article>
+          <article className="hero-review hero-review-bubble hero-review-four">
+            <div className="hero-review-top"><span>DATING</span><strong>4.0 <i>★★★★★</i></strong></div>
+            <p>“Really thoughtful and easy to talk to.”</p>
+          </article>
+          <article className="hero-review hero-review-bubble hero-review-five">
+            <div className="hero-review-top"><span>RELATIONSHIPS</span><strong>5.0 <i>★★★★★</i></strong></div>
+            <p>“Made me feel valued and respected.”</p>
+          </article>
         </div>
         <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
       </section>
