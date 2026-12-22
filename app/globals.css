@@ -297,3 +297,18 @@ footer>span:nth-of-type(2){grid-column:2;grid-row:2;text-align:right}
   .pathway-platforms .platform-app.grindr{min-width:49px;gap:1px}
   .pathway-platforms .platform-app.grindr img{width:49px;height:49px}
 }
+
+
+/* Centre the experience search, advanced controls and category filters. */
+.reviews-section .search-wrap{margin-left:auto;margin-right:auto}
+.reviews-section .advanced-search-toggle{text-align:center}
+.reviews-section .filters{justify-content:center}
+.reviews-section .advanced-search-panel{margin-left:auto;margin-right:auto}
+
+/* Make the Grindr artwork a touch larger while keeping its label aligned. */
+.pathway-platforms .platform-app.grindr{min-width:58px;gap:1px}
+.pathway-platforms .platform-app.grindr img{width:58px;height:58px}
+@media(max-width:480px){
+ .pathway-platforms .platform-app.grindr{min-width:53px;gap:1px}
+ .pathway-platforms .platform-app.grindr img{width:53px;height:53px}
+}
