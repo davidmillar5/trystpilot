@@ -13,10 +13,19 @@ const examples = [
 export default function Home() {
   const [category, setCategory] = useState("All experiences");
   const [query, setQuery] = useState("");
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [searchFirstName, setSearchFirstName] = useState("");
+  const [searchArea, setSearchArea] = useState("");
+  const [searchGender, setSearchGender] = useState("");
+  const [liveResults, setLiveResults] = useState<any[]>([]);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [searchMessage, setSearchMessage] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [personFirstName, setPersonFirstName] = useState("");
   const [personTown, setPersonTown] = useState("");
+  const [personGender, setPersonGender] = useState("");
   const [reviewCategory, setReviewCategory] = useState("Dating");
   const [reviewRating, setReviewRating] = useState("5");
   const [reviewHeadline, setReviewHeadline] = useState("");
@@ -38,6 +47,7 @@ export default function Home() {
       const { error } = await supabase.rpc("submit_experience", {
         p_first_name: personFirstName,
         p_town: personTown,
+        p_gender: personGender || null,
         p_category: reviewCategory,
         p_rating: Number(reviewRating),
         p_headline: reviewHeadline,
@@ -45,12 +55,31 @@ export default function Home() {
       });
       if (error) throw error;
       setSubmitted(true);
-      setPersonFirstName(""); setPersonTown(""); setReviewHeadline(""); setReviewBody("");
+      setPersonFirstName(""); setPersonTown(""); setPersonGender(""); setReviewHeadline(""); setReviewBody("");
     } catch (error) {
       setSubmissionMessage(error instanceof Error ? error.message : "We couldn't submit your experience. Please try again.");
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function runAdvancedSearch() {
+    setSearching(true); setSearchMessage(""); setHasSearched(true);
+    try {
+      const supabase = createClient();
+      let request = supabase.from("reviewed_people").select("id,public_first_name,town,public_slug,gender,reviews!inner(id,category,rating,headline,body,created_at)").eq("publication_status", "approved").eq("reviews.status", "approved");
+      if (searchFirstName.trim()) request = request.ilike("public_first_name", `%${searchFirstName.trim()}%`);
+      if (searchArea.trim()) request = request.ilike("town", `%${searchArea.trim()}%`);
+      if (searchGender) request = request.eq("gender", searchGender);
+      if (category !== "All experiences") request = request.eq("reviews.category", category);
+      const { data, error } = await request.order("created_at", { foreignTable: "reviews", ascending: false }).limit(50);
+      if (error) throw error;
+      setLiveResults(data || []);
+      if (!data?.length) setSearchMessage("No approved profiles matched those filters. Try widening your search.");
+    } catch (error) {
+      setSearchMessage(error instanceof Error ? error.message : "Search is temporarily unavailable.");
+      setLiveResults([]);
+    } finally { setSearching(false); }
   }
 
   const visible = useMemo(() => examples.filter((item) =>
@@ -81,6 +110,14 @@ export default function Home() {
       <section className="reviews-section" id="reviews">
         <div className="section-heading"><div><div className="eyebrow dark"><span className="eyebrow-line" /> THE COMMUNITY JOURNAL</div><h2>Experiences worth<br /><em>learning from.</em></h2></div><p>Every story is a perspective, not a verdict. Browse thoughtful accounts shared to help others navigate modern relationships.</p></div>
         <div className="search-wrap"><span>⌕</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search experiences, topics or themes..." aria-label="Search experiences" /></div>
+        <div className="advanced-search-toggle"><button className="text-btn" onClick={() => setAdvancedOpen(v => !v)}>{advancedOpen ? "− Hide" : "+ Advanced"} search options</button></div>
+        {advancedOpen && <div className="advanced-search-panel">
+          <label>First name<input value={searchFirstName} onChange={e => setSearchFirstName(e.target.value)} placeholder="Search by first name" maxLength={40} /></label>
+          <label>Town or area<input value={searchArea} onChange={e => setSearchArea(e.target.value)} placeholder="e.g. Horsham" maxLength={80} /></label>
+          <label>Gender<select value={searchGender} onChange={e => setSearchGender(e.target.value)}><option value="">Any gender</option><option value="Woman">Woman</option><option value="Man">Man</option><option value="Non-binary">Non-binary</option><option value="Prefer not to say">Prefer not to say</option></select></label>
+          <button className="primary-btn" onClick={runAdvancedSearch} disabled={searching}>{searching ? "Searching…" : "Search profiles"} ↗</button>
+        </div>}
+        {hasSearched && <div className="live-search-results"><h3>Search results</h3>{searchMessage && <p>{searchMessage}</p>}{liveResults.map(person => <article key={person.id}><div><strong>{person.public_first_name}</strong><span>{person.town}{person.gender ? ` · ${person.gender}` : ""}</span></div>{person.reviews?.map((review:any) => <p key={review.id}><b>{review.category} · {review.rating}/5</b> — {review.headline}<br />{review.body}</p>)}<a href={`/profile/${person.public_slug}`}>View profile ↗</a></article>)}</div>}
         <div className="filters">{categories.map(item => <button key={item} className={category === item ? "filter active" : "filter"} onClick={() => setCategory(item)}>{item}</button>)}</div>
         <div className="review-grid">{visible.map((item, i) => <article className="review-card" key={item.title}><div className="card-top"><span className="card-category">{item.category}</span><span className="card-date">{item.date}</span></div><div className="rating"><strong>{item.rating}</strong><span>★ ★ ★ ★ ★</span></div><h3>{item.title}</h3><p>{item.body}</p><div className="card-bottom"><span className="topic-tag">{item.tag}</span><span className="read-more">Sample story ↗</span></div></article>)}</div>
         {visible.length === 0 && <p className="empty">No sample experiences match that search. Try another term or category.</p>}
@@ -95,7 +132,7 @@ export default function Home() {
       <footer><a className="brand" href="#"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" className="brand-logo" /></a><div className="footer-links"><a href="/account/login">Sign in</a><a href="/account/register">Create account</a><a href="/claim">Claim a profile</a><a href="/report">Report a concern</a><a href="/privacy">Privacy</a><a href="/community-standards">Community standards</a><a href="/admin/login">Staff access</a></div><span>Thoughtful by design. Built with care.</span><span>© 2026 Trystpilot</span></footer>
 
       {showClaim && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowClaim(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="claim-title"><button className="modal-close" onClick={() => setShowClaim(false)} aria-label="Close">×</button><div className="eyebrow dark">CLAIM YOUR PROFILE</div><h2 id="claim-title">Make it<br /><em>yours.</em></h2><p>In the full service, you will create an account, find the profile linked to you and verify access to the mobile number associated with it. You will then be able to request ownership and, once approved, respond to reviews and share your profile link.</p><div className="privacy-reminder">Photographic ID checks are not part of this first stage. This preview does not collect details or submit a claim.</div><button className="primary-btn full" onClick={() => setShowClaim(false)}>Got it</button></section></div>}
-      {showForm && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowForm(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button className="modal-close" onClick={() => setShowForm(false)} aria-label="Close">×</button>{submitted ? <><div className="eyebrow dark">RECEIVED FOR REVIEW</div><h2 id="modal-title">Thank<br /><em>you.</em></h2><p>Your experience has been saved privately and is pending moderation. It will not appear publicly unless approved by the Trystpilot team.</p><button className="primary-btn" onClick={() => { setShowForm(false); setSubmitted(false); }}>Close</button></> : <><div className="eyebrow dark">SHARE WITH CARE</div><h2 id="modal-title">Tell your<br /><em>story.</em></h2><p className="form-intro">Sign in is required. New profile details and reviews are held for moderation before anything is made public.</p><form onSubmit={submitReview}><label>Person's first name<input value={personFirstName} onChange={e => setPersonFirstName(e.target.value)} maxLength={40} required placeholder="First name only" /></label><label>Town or city<input value={personTown} onChange={e => setPersonTown(e.target.value)} maxLength={80} required placeholder="Town or city" /></label><label>Experience category<select value={reviewCategory} onChange={e => setReviewCategory(e.target.value)}><option>Dating</option><option>Relationships</option><option>Casual &amp; Hookups</option></select></label><label>Your rating<select value={reviewRating} onChange={e => setReviewRating(e.target.value)}><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Mixed</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label><label>Review headline<input value={reviewHeadline} onChange={e => setReviewHeadline(e.target.value)} minLength={5} maxLength={120} required placeholder="Summarise your experience" /></label><label>Your experience<textarea rows={5} value={reviewBody} onChange={e => setReviewBody(e.target.value)} minLength={20} maxLength={3000} required placeholder="Focus on what you personally experienced. Avoid names and identifying details." /></label><div className="privacy-reminder">Do not include surnames, contact details, addresses, workplaces, intimate images or other identifying information. Only share first-hand experiences.</div><label className="consent"><input type="checkbox" required /> I confirm this is a first-hand account and contains no identifying personal information.</label>{submissionMessage && <p className="portal-note" role="alert">{submissionMessage} <a href="/account/login">Sign in here</a>.</p>}<button className="primary-btn full" type="submit" disabled={submitting}>{submitting ? "Submitting…" : "Submit for moderation"} <span>↗</span></button></form></>}</section></div>}
+      {showForm && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowForm(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button className="modal-close" onClick={() => setShowForm(false)} aria-label="Close">×</button>{submitted ? <><div className="eyebrow dark">RECEIVED FOR REVIEW</div><h2 id="modal-title">Thank<br /><em>you.</em></h2><p>Your experience has been saved privately and is pending moderation. It will not appear publicly unless approved by the Trystpilot team.</p><button className="primary-btn" onClick={() => { setShowForm(false); setSubmitted(false); }}>Close</button></> : <><div className="eyebrow dark">SHARE WITH CARE</div><h2 id="modal-title">Tell your<br /><em>story.</em></h2><p className="form-intro">Sign in is required. New profile details and reviews are held for moderation before anything is made public.</p><form onSubmit={submitReview}><label>Person's first name<input value={personFirstName} onChange={e => setPersonFirstName(e.target.value)} maxLength={40} required placeholder="First name only" /></label><label>Town or city<input value={personTown} onChange={e => setPersonTown(e.target.value)} maxLength={80} required placeholder="Town or city" /></label><label>Gender (optional)<select value={personGender} onChange={e => setPersonGender(e.target.value)}><option value="">Prefer not to say</option><option value="Woman">Woman</option><option value="Man">Man</option><option value="Non-binary">Non-binary</option></select></label><label>Experience category<select value={reviewCategory} onChange={e => setReviewCategory(e.target.value)}><option>Dating</option><option>Relationships</option><option>Casual &amp; Hookups</option></select></label><label>Your rating<select value={reviewRating} onChange={e => setReviewRating(e.target.value)}><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Mixed</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label><label>Review headline<input value={reviewHeadline} onChange={e => setReviewHeadline(e.target.value)} minLength={5} maxLength={120} required placeholder="Summarise your experience" /></label><label>Your experience<textarea rows={5} value={reviewBody} onChange={e => setReviewBody(e.target.value)} minLength={20} maxLength={3000} required placeholder="Focus on what you personally experienced. Avoid names and identifying details." /></label><div className="privacy-reminder">Do not include surnames, contact details, addresses, workplaces, intimate images or other identifying information. Only share first-hand experiences.</div><label className="consent"><input type="checkbox" required /> I confirm this is a first-hand account and contains no identifying personal information.</label>{submissionMessage && <p className="portal-note" role="alert">{submissionMessage} <a href="/account/login">Sign in here</a>.</p>}<button className="primary-btn full" type="submit" disabled={submitting}>{submitting ? "Submitting…" : "Submit for moderation"} <span>↗</span></button></form></>}</section></div>}
     </main>
   );
 }
