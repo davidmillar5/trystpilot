@@ -199,7 +199,7 @@ export default function Home() {
         <div className="advanced-search-toggle"><button className="text-btn" onClick={() => setAdvancedOpen(v => !v)}>{advancedOpen ? "− Hide" : "+ Advanced"} search options</button></div>
         {advancedOpen && <div className="advanced-search-panel">
           <label>First name<input value={searchFirstName} onChange={e => setSearchFirstName(e.target.value)} placeholder="Search by first name" maxLength={40} /></label>
-          <label>Town or postcode<input value={searchArea} onChange={e => setSearchArea(e.target.value)} placeholder="e.g. Horsham or RH12 1AB" maxLength={80} /></label>
+          <label>Town or postcode<input value={searchArea} onChange={e => setSearchArea(e.target.value)} placeholder="e.g. London or SW1A 1AA" maxLength={80} /></label>
           <label>Within radius<select value={searchRadius} onChange={e => setSearchRadius(e.target.value)}><option value="">No radius (exact area)</option>{Array.from({length:20},(_,i)=>(i+1)*5).map(miles=><option key={miles} value={String(miles)}>{miles} miles</option>)}</select></label>
           <label>Gender<select value={searchGender} onChange={e => setSearchGender(e.target.value)}><option value="">Any gender</option><option value="Woman">Woman</option><option value="Man">Man</option><option value="Non-binary">Non-binary</option><option value="Prefer not to say">Prefer not to say</option></select></label>
           <button className="primary-btn" onClick={runAdvancedSearch} disabled={searching}>{searching ? "Searching…" : "Search profiles"} ↗</button>
