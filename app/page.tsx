@@ -84,7 +84,7 @@ export default function Home() {
       if (searchArea.trim() && !searchRadius) request = request.ilike("town", `%${searchArea.trim()}%`);
       if (searchGender) request = request.eq("gender", searchGender);
       if (category !== "All experiences") request = request.eq("reviews.category", category);
-      const { data, error } = await request.order("created_at", { foreignTable: "reviews", ascending: false }).limit(50);
+      const { data, error } = await request.order("created_at", { foreignTable: "reviews", ascending: false }).limit(500);
       if (error) throw error;
       let matches = data || [];
       if (centre && searchRadius) {
