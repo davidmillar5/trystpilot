@@ -3,7 +3,8 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-const categories = ["All experiences", "Dating", "Relationships", "Casual & Hookups"];\nconst categoryLabel = (value: string) => value === "Casual & Hookups" ? "Casual Connections" : value;
+const categories = ["All experiences", "Dating", "Relationships", "Casual & Hookups"];
+const categoryLabel = (value: string) => value === "Casual & Hookups" ? "Casual Connections" : value;
 const examples = [
   { category: "Dating", rating: "4.0", title: "A genuinely thoughtful first date", body: "Good communication, clear plans and a relaxed experience. An example review showing the kind of first-person feedback this community is for.", tag: "Communication", date: "Example review" },
   { category: "Relationships", rating: "2.0", title: "We wanted different things", body: "The experience became difficult when expectations were not discussed openly. This sample demonstrates a measured, personal account.", tag: "Expectations", date: "Example review" },
