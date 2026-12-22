@@ -102,6 +102,26 @@ export default function Home() {
         <p className="hero-copy">Dating and relationships are personal. Learn from honest experiences, reflect on your own, and make choices with a little more confidence.</p>
         <div className="hero-actions"><a className="primary-btn" href="#reviews">Explore experiences <span>↘</span></a><button className="text-btn" onClick={() => { setShowForm(true); setSubmitted(false); }}>Share your story <span>↗</span></button></div>
         <div className="hero-note"><span className="note-star">✳</span> Built around respect, privacy and first-hand experiences.</div>
+        <div className="hero-review-stack" aria-label="Illustrative example reviews">
+          <article className="hero-review hero-review-back">
+            <div className="hero-review-top"><span>RELATIONSHIPS</span><strong>4.0 <i>★★★★★</i></strong></div>
+            <h3>Kindness matters</h3>
+            <p>“I felt listened to and appreciated. The little things made the difference.”</p>
+            <small>Illustrative example</small>
+          </article>
+          <article className="hero-review hero-review-front">
+            <div className="hero-review-top"><span>DATING</span><strong>5.0 <i>★★★★★</i></strong></div>
+            <h3>A lovely first date</h3>
+            <p>“Easy conversation, thoughtful plans and a genuinely comfortable experience.”</p>
+            <small>Illustrative example</small>
+          </article>
+          <article className="hero-review hero-review-small">
+            <div className="hero-review-top"><span>CASUAL &amp; HOOKUPS</span><strong>4.0 <i>★★★★★</i></strong></div>
+            <h3>Clear from the start</h3>
+            <p>“We were both honest about what we wanted.”</p>
+            <small>Illustrative example</small>
+          </article>
+        </div>
         <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
       </section>
 
