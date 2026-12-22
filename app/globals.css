@@ -279,3 +279,19 @@ footer>span:nth-of-type(2){grid-column:2;grid-row:2;text-align:right}
  .header-actions .header-register,
  .header-actions .header-signin{font-size:10px}
 }
+
+
+/* Give the Grindr icon a little more visual size and remove any surrounding frame. */
+.pathway-platforms .platform-app.grindr img{
+  width:56px;
+  height:56px;
+  padding:0;
+  border:0;
+  outline:0;
+  box-shadow:none;
+  background:transparent;
+  object-fit:cover;
+}
+@media(max-width:480px){
+  .pathway-platforms .platform-app.grindr img{width:52px;height:52px}
+}
