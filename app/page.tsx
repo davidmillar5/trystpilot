@@ -16,6 +16,7 @@ export default function Home() {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [searchFirstName, setSearchFirstName] = useState("");
   const [searchArea, setSearchArea] = useState("");
+  const [searchRadius, setSearchRadius] = useState("10");
   const [searchGender, setSearchGender] = useState("");
   const [liveResults, setLiveResults] = useState<any[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
@@ -66,16 +67,35 @@ export default function Home() {
   async function runAdvancedSearch() {
     setSearching(true); setSearchMessage(""); setHasSearched(true);
     try {
+      let centre: { lat: number; lon: number } | null = null;
+      if (searchRadius && searchArea.trim()) {
+        const geoResponse = await fetch(`/api/geocode?q=${encodeURIComponent(searchArea.trim())}`);
+        const geo = await geoResponse.json();
+        if (!geoResponse.ok || !geo?.lat || !geo?.lon) throw new Error("We couldn't locate that town or postcode. Please check it and try again.");
+        centre = { lat: Number(geo.lat), lon: Number(geo.lon) };
+      }
       const supabase = createClient();
-      let request = supabase.from("reviewed_people").select("id,public_first_name,town,public_slug,gender,reviews!inner(id,category,rating,headline,body,created_at)").eq("publication_status", "approved").eq("reviews.status", "approved");
+      let request = supabase.from("reviewed_people").select("id,public_first_name,town,public_slug,gender,latitude,longitude,reviews!inner(id,category,rating,headline,body,created_at)").eq("publication_status", "approved").eq("reviews.status", "approved");
       if (searchFirstName.trim()) request = request.ilike("public_first_name", `%${searchFirstName.trim()}%`);
-      if (searchArea.trim()) request = request.ilike("town", `%${searchArea.trim()}%`);
+      if (searchArea.trim() && !searchRadius) request = request.ilike("town", `%${searchArea.trim()}%`);
       if (searchGender) request = request.eq("gender", searchGender);
       if (category !== "All experiences") request = request.eq("reviews.category", category);
       const { data, error } = await request.order("created_at", { foreignTable: "reviews", ascending: false }).limit(50);
       if (error) throw error;
-      setLiveResults(data || []);
-      if (!data?.length) setSearchMessage("No approved profiles matched those filters. Try widening your search.");
+      let matches = data || [];
+      if (centre && searchRadius) {
+        const radiusKm = Number(searchRadius) * 1.609344;
+        matches = matches.filter((person: any) => {
+          if (person.latitude == null || person.longitude == null) return false;
+          const rad = (n: number) => n * Math.PI / 180;
+          const dLat = rad(Number(person.latitude) - centre!.lat);
+          const dLon = rad(Number(person.longitude) - centre!.lon);
+          const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(centre!.lat)) * Math.cos(rad(Number(person.latitude))) * Math.sin(dLon / 2) ** 2;
+          return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) <= radiusKm;
+        });
+      }
+      setLiveResults(matches);
+      if (!matches.length) setSearchMessage("No approved profiles matched those filters. Try a wider radius or another location.");
     } catch (error) {
       setSearchMessage(error instanceof Error ? error.message : "Search is temporarily unavailable.");
       setLiveResults([]);
@@ -141,7 +161,8 @@ export default function Home() {
         <div className="advanced-search-toggle"><button className="text-btn" onClick={() => setAdvancedOpen(v => !v)}>{advancedOpen ? "− Hide" : "+ Advanced"} search options</button></div>
         {advancedOpen && <div className="advanced-search-panel">
           <label>First name<input value={searchFirstName} onChange={e => setSearchFirstName(e.target.value)} placeholder="Search by first name" maxLength={40} /></label>
-          <label>Town or area<input value={searchArea} onChange={e => setSearchArea(e.target.value)} placeholder="e.g. Horsham" maxLength={80} /></label>
+          <label>Town or postcode<input value={searchArea} onChange={e => setSearchArea(e.target.value)} placeholder="e.g. Horsham or RH12 1AB" maxLength={80} /></label>
+          <label>Within radius<select value={searchRadius} onChange={e => setSearchRadius(e.target.value)}><option value="">No radius (exact area)</option>{Array.from({length:20},(_,i)=>(i+1)*5).map(miles=><option key={miles} value={String(miles)}>{miles} miles</option>)}</select></label>
           <label>Gender<select value={searchGender} onChange={e => setSearchGender(e.target.value)}><option value="">Any gender</option><option value="Woman">Woman</option><option value="Man">Man</option><option value="Non-binary">Non-binary</option><option value="Prefer not to say">Prefer not to say</option></select></label>
           <button className="primary-btn" onClick={runAdvancedSearch} disabled={searching}>{searching ? "Searching…" : "Search profiles"} ↗</button>
         </div>}
