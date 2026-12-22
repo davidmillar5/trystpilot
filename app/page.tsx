@@ -141,7 +141,7 @@ export default function Home() {
             <small>Illustrative example</small>
           </article>
           <article className="hero-review hero-review-small">
-            <div className="hero-review-top"><span>CASUAL &amp; HOOKUPS</span><strong>4.0 <i>★★★★★</i></strong></div>
+            <div className="hero-review-top"><span>CASUAL CONNECTIONS</span><strong>4.0 <i>★★★★★</i></strong></div>
             <h3>Clear from the start</h3>
             <p>“We were both honest about what we wanted.”</p>
             <small>Illustrative example</small>
