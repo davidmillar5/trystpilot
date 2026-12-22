@@ -45,10 +45,14 @@ export default function Home() {
         setSubmissionMessage("Please sign in to submit an experience. Your draft has not been sent.");
         return;
       }
+      const locationResponse = await fetch(`/api/geocode?q=${encodeURIComponent(personTown.trim())}`);
+      const location = locationResponse.ok ? await locationResponse.json() : null;
       const { error } = await supabase.rpc("submit_experience", {
         p_first_name: personFirstName,
         p_town: personTown,
         p_gender: personGender || null,
+        p_latitude: location?.lat ? Number(location.lat) : null,
+        p_longitude: location?.lon ? Number(location.lon) : null,
         p_category: reviewCategory,
         p_rating: Number(reviewRating),
         p_headline: reviewHeadline,
