@@ -164,7 +164,7 @@ export default function Home() {
           <div className="pathway-content">
             <span className="pathway-icon">♡</span>
             <h2>Give feedback</h2>
-            <p>Share your honest, first-hand experiences of people you have dated. Help others make more informed decisions and recognise the good experiences too.</p>
+            <p>Share honest, first-hand feedback about your experience — positive, negative or somewhere in between. Help others make more informed dating decisions.</p>
           </div>
           <button className="pathway-link" onClick={() => { setShowForm(true); setSubmitted(false); }}>Leave feedback <span>↗</span></button>
         </article>
@@ -172,8 +172,15 @@ export default function Home() {
           <div className="pathway-content">
             <span className="pathway-icon">✦</span>
             <h2>Claim feedback</h2>
-            <p>Claim your Trystpilot profile and share its link on dating apps or with potential dates. Let your past experiences help build trust before you meet.</p>
-            <div className="pathway-platforms" aria-label="Examples of dating platforms"><span>Hinge</span><span>Tinder</span><span>Bumble</span></div>
+            <p>Claim your Trystpilot profile, share your profile link on dating apps or directly with potential dates, and let your past experiences help build trust before you meet.</p>
+            <div className="pathway-platforms" aria-label="Examples of dating platforms">
+              <span><img src="https://cdn.simpleicons.org/hinge/FFFFFF" alt="" />Hinge</span>
+              <span><img src="https://cdn.simpleicons.org/tinder/FFFFFF" alt="" />Tinder</span>
+              <span><img src="https://cdn.simpleicons.org/bumble/FFFFFF" alt="" />Bumble</span>
+              <span><img src="https://cdn.simpleicons.org/badoo/FFFFFF" alt="" />Badoo</span>
+              <span><img src="https://cdn.simpleicons.org/okcupid/FFFFFF" alt="" />OkCupid</span>
+              <span><img src="https://cdn.simpleicons.org/grindr/FFFFFF" alt="" />Grindr</span>
+            </div>
           </div>
           <a className="pathway-link" href="/claim">Build your profile <span>↗</span></a>
         </article>
