@@ -518,3 +518,15 @@ footer>span:nth-of-type(2){grid-column:2;grid-row:2;text-align:right}
 .example-gallery-empty strong{display:block;color:#4c3856;font-size:11px;margin-bottom:4px}
 .example-gallery-empty p{margin:0;color:#82768a;font-size:10px;line-height:1.65}
 @media(max-width:600px){.example-gallery-panel{padding:19px}.example-gallery-empty{align-items:flex-start;padding:14px}}
+
+
+/* Clickable social cards and discreet rating-status flags. */
+a.example-social-chip{color:inherit;text-decoration:none;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+a.example-social-chip:hover{background:#f8f3fa;border-color:#b99bc9;transform:translateY(-1px)}
+a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px}
+.rating-flag{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;margin-left:5px;border-radius:50%;font-family:Arial,sans-serif;font-size:12px;line-height:1;vertical-align:2px}
+.rating-flag.green{color:#23734b;background:#e5f3eb}
+.rating-flag.amber{color:#95630a;background:#fff2d5}
+.rating-flag.red{color:#a63d46;background:#fae8e9}
+.profile-page-stats strong .rating-flag{width:20px;height:20px;font-size:12px}
+.review-item-top .rating-flag{width:17px;height:17px;margin-left:3px;font-size:10px;vertical-align:-2px}
