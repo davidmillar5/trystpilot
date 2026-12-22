@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+function StarRating({ score }: { score: number }) { return <span className="rating-stars" role="img" aria-label={`${score} out of 5 stars`}>{[1,2,3,4,5].map((star) => <span className={star <= Math.round(score) ? "filled" : "empty"} key={star}>{star <= Math.round(score) ? "★" : "☆"}</span>)}</span>; }
+
 export default function ExampleProfile() {
   const [copied, setCopied] = useState(false);
   const [showClaim, setShowClaim] = useState(false);
@@ -80,7 +82,7 @@ export default function ExampleProfile() {
         <section className="profile-review-list">
           <h2>Experiences linked to James</h2>
           <article className="profile-review-item">
-            <div className="review-item-top"><span>Dating</span><span>★★★★★ <span className="rating-flag green" role="img" aria-label="Green flag: positive rating" title="Positive rating">⚑︎</span> · Example review</span></div>
+            <div className="review-item-top"><span>Dating</span><span><StarRating score={5} /> <span className="rating-flag green" role="img" aria-label="Green flag: positive rating" title="Positive rating">⚑︎</span> · Example review</span></div>
             <h3>A genuinely thoughtful first date</h3>
             <p>Good communication, clear plans and a relaxed experience. I felt comfortable and respected throughout.</p>
           </article>
@@ -90,7 +92,7 @@ export default function ExampleProfile() {
             <p>Really enjoyed getting to know this person. They were considerate, open and thoughtful.</p>
           </article>
           <article className="profile-review-item">
-            <div className="review-item-top"><span>Casual Connections</span><span>★★★★☆ <span className="rating-flag green" role="img" aria-label="Green flag: positive rating" title="Positive rating">⚑︎</span> · Example review</span></div>
+            <div className="review-item-top"><span>Casual Connections</span><span><StarRating score={4} /> <span className="rating-flag green" role="img" aria-label="Green flag: positive rating" title="Positive rating">⚑︎</span> · Example review</span></div>
             <h3>Clear expectations make a difference</h3>
             <p>We were both open about what we wanted, which made the experience positive and straightforward.</p>
           </article>
