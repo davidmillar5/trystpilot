@@ -1,0 +1,178 @@
+"use client";
+
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useParams } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+
+type Profile = {
+  id: string;
+  public_first_name: string;
+  town: string;
+  public_slug: string;
+  display_age: number | null;
+  biography: string | null;
+  interests: string[] | null;
+  avatar_path: string | null;
+  social_links: Record<string, string> | null;
+  claim_status: string;
+};
+type Review = {
+  id: string;
+  category: string;
+  rating: number;
+  headline: string;
+  body: string;
+  created_at: string;
+  reviewer_display_name: string | null;
+  reviewer_is_anonymous: boolean;
+};
+
+export default function PublicProfilePage() {
+  const params = useParams<{ slug: string }>();
+  const slug = params.slug;
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [showReview, setShowReview] = useState(false);
+  const [category, setCategory] = useState("Dating");
+  const [rating, setRating] = useState("5");
+  const [headline, setHeadline] = useState("");
+  const [body, setBody] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      setLoading(true);
+      const supabase = createClient();
+      const { data: person, error: personError } = await supabase
+        .from("reviewed_people")
+        .select("id,public_first_name,town,public_slug,display_age,biography,interests,avatar_path,social_links,claim_status")
+        .eq("public_slug", slug)
+        .eq("publication_status", "approved")
+        .maybeSingle();
+      if (personError || !person) {
+        if (active) { setError("We couldn't find an approved profile with that link."); setLoading(false); }
+        return;
+      }
+      const { data: published, error: reviewError } = await supabase
+        .from("reviews")
+        .select("id,category,rating,headline,body,created_at,reviewer_display_name,reviewer_is_anonymous")
+        .eq("person_id", person.id)
+        .eq("status", "approved")
+        .order("created_at", { ascending: false });
+      if (!active) return;
+      setProfile(person as Profile);
+      setReviews((published || []) as Review[]);
+      if (reviewError) setError("The profile loaded, but its reviews could not be retrieved.");
+      setLoading(false);
+    }
+    load();
+    return () => { active = false; };
+  }, [slug]);
+
+  const average = useMemo(() => reviews.length ? (reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length).toFixed(1) : "—", [reviews]);
+  const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+  const photoUrl = profile?.avatar_path
+    ? createClient().storage.from("claimed-profile-photos").getPublicUrl(profile.avatar_path).data.publicUrl
+    : null;
+
+  async function share() {
+    try {
+      if (navigator.share) await navigator.share({ title: profile ? profile.public_first_name + " | Trystpilot" : "Trystpilot profile", text: "View this Trystpilot profile", url: shareUrl });
+      else { await navigator.clipboard.writeText(shareUrl); setCopied(true); }
+    } catch { /* The visitor may dismiss the share sheet. */ }
+  }
+
+  async function submitReview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true); setMessage("");
+    try {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { window.location.href = "/account/login?next=" + encodeURIComponent(window.location.pathname); return; }
+      if (!profile) throw new Error("Profile not loaded.");
+      const { error: submitError } = await supabase.rpc("submit_review_for_profile", {
+        p_person_id: profile.id,
+        p_category: category,
+        p_rating: Number(rating),
+        p_headline: headline,
+        p_body: body
+      });
+      if (submitError) throw submitError;
+      setMessage("Thank you. Your review has been submitted privately for moderation and will only appear if approved.");
+      setHeadline(""); setBody("");
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "We couldn't submit your review. Please try again.");
+    } finally { setBusy(false); }
+  }
+
+  if (loading) return <main className="profile-page"><div className="profile-page-main">Loading profile…</div></main>;
+  if (error && !profile) return <main className="profile-page"><div className="profile-page-main"><h1>Profile unavailable</h1><p>{error}</p><a className="primary-btn" href="/">Back to Trystpilot</a></div></main>;
+  if (!profile) return null;
+
+  return (
+    <main className="profile-page">
+      <header className="topbar">
+        <a className="brand" href="/"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" className="brand-logo" /></a>
+        <nav><a href="/#reviews">Explore</a><a href="/#standards">Our standards</a></nav>
+        <a className="nav-cta" href="/">Back to home ↗</a>
+      </header>
+      <div className="profile-page-main">
+        <div className="eyebrow dark"><span className="eyebrow-line" /> COMMUNITY PROFILE</div>
+        <section className="profile-page-heading">
+          <div className="profile-feature-top">
+            <div className="profile-avatar">{photoUrl ? <img src={photoUrl} alt={profile.public_first_name + "'s profile"} /> : profile.public_first_name.slice(0, 1)}</div>
+            <div className="profile-feature-name"><h1>{profile.public_first_name}{profile.display_age ? ", " + profile.display_age : ""}</h1><span>{profile.town}</span></div>
+            {profile.claim_status === "claimed" && <span className="claimed-pill">✓ Claimed profile</span>}
+          </div>
+          {profile.biography && <p>{profile.biography}</p>}
+          {!!profile.interests?.length && <p><strong>Interests:</strong> {profile.interests.join(" · ")}</p>}
+          <div className="profile-page-stats">
+            <div><strong>{average}{average !== "—" ? "/5" : ""}</strong><span>Average rating</span></div>
+            <div><strong>{reviews.length}</strong><span>Approved reviews</span></div>
+            <div><strong>{new Set(reviews.map(item => item.category)).size}</strong><span>Categories</span></div>
+          </div>
+          <div className="profile-page-actions">
+            <button className="primary-btn" onClick={() => { setShowReview(true); setMessage(""); }}>Leave a review ↗</button>
+            <button className="text-btn" onClick={share}>{copied ? "Link copied ✓" : "Share profile ↗"}</button>
+            <a className="text-btn" href={`https://wa.me/?text=${encodeURIComponent("View this Trystpilot profile: " + shareUrl)}`} target="_blank" rel="noreferrer">WhatsApp ↗</a>
+          </div>
+          {profile.social_links && Object.entries(profile.social_links).filter(([, value]) => typeof value === "string" && value.startsWith("https://")).map(([label, url]) => <p key={label}><a href={url} target="_blank" rel="noreferrer">{label} ↗</a></p>)}
+        </section>
+
+        <section className="profile-review-list">
+          <h2>Approved experiences</h2>
+          {reviews.length ? reviews.map(review => (
+            <article className="profile-review-item" key={review.id}>
+              <div className="review-item-top"><span>{review.category === "Casual & Hookups" ? "Casual Connections" : review.category}</span><span>{review.rating}/5 · {new Date(review.created_at).toLocaleDateString("en-GB")}</span></div>
+              <h3>{review.headline}</h3>
+              <p>{review.body}</p>
+              <small>{review.reviewer_is_anonymous || !review.reviewer_display_name ? "Anonymous reviewer" : review.reviewer_display_name}</small>
+            </article>
+          )) : <p>No approved reviews are published on this profile yet.</p>}
+        </section>
+        <p className="sample-note">Reviews reflect individual experiences and are published only after moderation. Email addresses, phone numbers and dates of birth are not displayed.</p>
+      </div>
+      {showReview && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowReview(false); }}>
+        <section className="modal" role="dialog" aria-modal="true" aria-labelledby="review-title">
+          <button className="modal-close" onClick={() => setShowReview(false)} aria-label="Close">×</button>
+          <div className="eyebrow dark">SHARE WITH CARE</div><h2 id="review-title">Review<br/><em>{profile.public_first_name}.</em></h2>
+          <p>Sign in to submit your review. Guest reviews with email verification are being prepared separately. All submissions are held for moderation.</p>
+          <form onSubmit={submitReview}>
+            <label>Category<select value={category} onChange={e => setCategory(e.target.value)}><option>Dating</option><option>Relationships</option><option>Casual &amp; Hookups</option></select></label>
+            <label>Rating<select value={rating} onChange={e => setRating(e.target.value)}><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Mixed</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label>
+            <label>Headline<input value={headline} onChange={e => setHeadline(e.target.value)} minLength={5} maxLength={120} required /></label>
+            <label>Your experience<textarea rows={5} value={body} onChange={e => setBody(e.target.value)} minLength={20} maxLength={3000} required placeholder="Describe only what you personally experienced. Avoid identifying details." /></label>
+            <label className="consent"><input type="checkbox" required /> This is my first-hand experience and contains no identifying personal information.</label>
+            {message && <p className="portal-note" role="status">{message}</p>}
+            <button className="primary-btn full" type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit for moderation"} ↗</button>
+          </form>
+        </section>
+      </div>}
+    </main>
+  );
+}
