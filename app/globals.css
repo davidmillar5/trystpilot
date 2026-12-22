@@ -544,3 +544,10 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 .hero-review-top .rating-stars{font-size:11px!important}
 .pathway-example-rating .rating-stars{font-size:12px!important}
 .review-item-top .rating-stars{font-size:13px!important}
+
+
+/* Registration consent: keep the checkbox compact and the linked wording together. */
+.portal-card form>label.portal-consent{display:flex!important;flex-direction:row;align-items:flex-start;gap:10px}
+.portal-card form>label.portal-consent>input[type=checkbox]{display:block;flex:0 0 16px;width:16px;height:16px;margin:2px 0 0;padding:0;accent-color:#806092}
+.portal-card form>label.portal-consent>span{display:block;flex:1;min-width:0;font-size:11px;line-height:1.65;font-weight:400;color:#514258}
+.portal-card form>label.portal-consent a{display:inline;color:#76558a;text-decoration:underline;text-underline-offset:2px}
