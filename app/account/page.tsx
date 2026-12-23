@@ -63,7 +63,7 @@ export default function AccountPage() {
       <form onSubmit={save}>
         <label>Display name<input value={displayName} onChange={e=>setDisplayName(e.target.value)} required maxLength={60} autoComplete="nickname" /></label>
         <label>Mobile number<input type="tel" value={mobile} onChange={e=>setMobile(e.target.value)} required autoComplete="tel" placeholder="e.g. 07700 900123" /></label>
-        <p className="portal-note">No SMS is sent at this stage. By saving, you confirm that this is your number. Because it is not independently verified, Trystpilot cannot treat it as proof of identity or ownership.</p>
+        <label className="portal-consent"><input type="checkbox" required/><span>I confirm this is my mobile number and understand it will be used privately for review matching.</span></label><p className="portal-note">No SMS is sent at this stage. This self-confirmation is not independent proof of identity or ownership.</p>
         <label>Short bio (optional)<textarea rows={4} maxLength={500} value={bio} onChange={e=>setBio(e.target.value)} placeholder="A little about yourself…" /></label>
         {message && <p className="portal-note" role="status">{message}</p>}
         <button className="primary-btn full" type="submit" disabled={busy}>{busy ? "Saving…" : slug ? "Update profile" : "Create my profile"} ↗</button>
