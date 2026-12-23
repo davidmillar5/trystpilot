@@ -38,7 +38,8 @@ export default function MemberPublicPage() {
   },[params.slug]);
   if(loading)return <main className="profile-page"><div className="profile-page-main">Loading member profile…</div></main>;
   if(!member)return <main className="profile-page"><div className="profile-page-main"><h1>Profile unavailable</h1><p>{error}</p><Link href="/">Back to Trystpilot</Link></div></main>;
-  const receivedAverage=receivedReviews.length?receivedReviews.reduce((sum,item)=>sum+item.rating,0)/receivedReviews.length:null;\n  const avatar=member.avatar_path?createClient().storage.from("member-avatars").getPublicUrl(member.avatar_path).data.publicUrl:null;
+  const receivedAverage=receivedReviews.length?receivedReviews.reduce((sum,item)=>sum+item.rating,0)/receivedReviews.length:null;
+  const avatar=member.avatar_path?createClient().storage.from("member-avatars").getPublicUrl(member.avatar_path).data.publicUrl:null;
   return <main className="profile-page">
     <header className="topbar"><Link className="brand" href="/"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" className="brand-logo"/></Link><nav><Link href="/#reviews">Explore</Link></nav><Link className="nav-cta" href="/">Back to home ↗</Link></header>
     <div className="profile-page-main">
