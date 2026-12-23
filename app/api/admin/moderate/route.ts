@@ -19,7 +19,11 @@ export async function POST(request: NextRequest) {
     if (readError || !review) return NextResponse.json({ error: "Review not found" }, { status: 404 });
     const { error } = await supabase.from("reviews").update({ status: decision, moderated_at: new Date().toISOString(), moderated_by: user.id }).eq("id", id);
     if (error) return NextResponse.json({ error: "Could not update review" }, { status: 500 });
-    const { error: personError } = await supabase.from("reviewed_people").update({ publication_status: decision }).eq("id", review.person_id);
+    const { data: personReviews, error: statusReadError } = await supabase.from("reviews").select("status").eq("person_id", review.person_id);
+    if (statusReadError) return NextResponse.json({ error: "Review updated, but profile status could not be checked" }, { status: 500 });
+    const statuses = (personReviews || []).map((item) => item.status);
+    const profileStatus = statuses.includes("approved") ? "approved" : statuses.includes("pending") ? "pending" : "rejected";
+    const { error: personError } = await supabase.from("reviewed_people").update({ publication_status: profileStatus }).eq("id", review.person_id);
     if (personError) return NextResponse.json({ error: "Review updated, but profile publication status could not be updated" }, { status: 500 });
   } else if (type === "report" && ["investigating", "resolved", "dismissed"].includes(decision)) {
     const { error } = await supabase.from("reports").update({ status: decision }).eq("id", id);
