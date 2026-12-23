@@ -586,3 +586,9 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 .profile-gallery-empty>span{font-size:25px;color:#9873aa}
 .profile-gallery-empty p{font-size:11px;margin:0}
 @media(max-width:600px){.profile-detail-grid{grid-template-columns:1fr}.profile-about-card,.profile-social-card{grid-column:auto}.profile-detail-card,.profile-gallery-section{padding:20px}.profile-social-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Profile builder onboarding section headings. */
+.profile-onboarding-subhead{margin:28px 0 12px;padding-top:18px;border-top:1px solid var(--line)}
+.profile-onboarding-subhead h2{font-family:'Playfair Display',serif;font-size:23px;font-weight:500;color:var(--ink);margin:0 0 5px}
+.profile-onboarding-subhead p{font-size:11px;line-height:1.6;color:var(--muted);margin:0}
