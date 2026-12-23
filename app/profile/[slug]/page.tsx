@@ -17,7 +17,7 @@ type Profile = {
   social_links: Record<string, string> | null;
   claim_status: string;
 };
-type Member = { display_name: string; biography: string; avatar_path: string | null; contribution_count: number; contributor_badge: string | null };
+type Member = { display_name: string; biography: string; avatar_path: string | null; contribution_count: number; contributor_badge: string | null; interests: string[] | null; social_links: Record<string, string> | null };
 type Contribution = { id: string; category: string; rating: number; headline: string; body: string; created_at: string; reviewed_person_first_name: string | null; reviewed_person_town: string | null; reviewed_person_slug: string | null };
 type Review = {
   id: string;
@@ -30,7 +30,7 @@ type Review = {
   reviewer_is_anonymous: boolean;
   reviewer_profile_slug: string | null;
 };
-type GalleryPhoto = { id: string; storage_path: string; created_at: string };
+type GalleryPhoto = { id: string; storage_path: string; created_at: string; source_bucket: string };
 
 function StarRating({ score }: { score: number }) { return <span className="rating-stars" role="img" aria-label={`${score} out of 5 stars`}>{[1,2,3,4,5].map((star) => <span className={star <= Math.round(score) ? "filled" : "empty"} key={star}>{star <= Math.round(score) ? "★" : "☆"}</span>)}</span>; }
 
@@ -98,17 +98,25 @@ export default function PublicProfilePage() {
           ? supabase.rpc("get_member_contributions_for_person", { p_person_id: linkedPerson.id })
           : supabase.rpc("get_member_contributions_by_slug", { p_member_slug: slug })
         : Promise.resolve({ data: [], error: null });
-      const galleryRequest = linkedPerson
+      const claimedGalleryRequest = linkedPerson
         ? supabase.from("reviewed_person_gallery").select("id,storage_path,created_at").eq("person_id", linkedPerson.id).eq("moderation_status", "approved").order("created_at", { ascending: false })
         : Promise.resolve({ data: [], error: null });
-      const [{ data: published, error: reviewError }, { data: authored, error: authoredError }, { data: galleryItems, error: galleryError }] = await Promise.all([publishedRequest, authoredRequest, galleryRequest]);
+      const memberGalleryRequest = memberData
+        ? linkedPerson
+          ? supabase.rpc("get_member_profile_gallery_for_person", { p_person_id: linkedPerson.id })
+          : supabase.rpc("get_member_profile_gallery_by_slug", { p_slug: slug })
+        : Promise.resolve({ data: [], error: null });
+      const [{ data: published, error: reviewError }, { data: authored, error: authoredError }, { data: claimedGallery, error: claimedGalleryError }, { data: memberGallery, error: memberGalleryError }] = await Promise.all([publishedRequest, authoredRequest, claimedGalleryRequest, memberGalleryRequest]);
       if (!active) return;
       setProfile(linkedPerson as Profile | null);
       setMember(memberData);
       setReviews((published || []) as Review[]);
       setContributions((authored || []) as unknown as Contribution[]);
-      setGallery((galleryItems || []) as GalleryPhoto[]);
-      if (reviewError || authoredError || galleryError) setError("The profile loaded, but some profile content could not be retrieved.");
+      setGallery([
+        ...((claimedGallery || []).map((item: any) => ({ ...item, source_bucket: "claimed-profile-photos" }))),
+        ...((memberGallery || []).map((item: any) => ({ ...item, source_bucket: "member-profile-gallery" })))
+      ] as GalleryPhoto[]);
+      if (reviewError || authoredError || claimedGalleryError || memberGalleryError) setError("The profile loaded, but some profile content could not be retrieved.");
       setLoading(false);
     }
     load();
@@ -126,7 +134,8 @@ export default function PublicProfilePage() {
       ? createClient().storage.from("claimed-profile-photos").getPublicUrl(profile.avatar_path).data.publicUrl
       : null;
   const publicName = member?.display_name || profile?.public_first_name || "Trystpilot member";
-  const socialLinks = profile?.social_links || {};
+  const socialLinks = member?.social_links || profile?.social_links || {};
+  const publicInterests = member?.interests || profile?.interests || [];
   const socialPlatforms = ["Instagram", "Facebook", "TikTok", "Snapchat", "X", "Website"];
 
   async function share() {
@@ -204,7 +213,7 @@ export default function PublicProfilePage() {
           <article className="profile-detail-card">
             <div className="profile-detail-kicker">A LITTLE MORE</div>
             <h2>Interests &amp; hobbies</h2>
-            <p>{profile?.interests?.length ? profile.interests.join(" · ") : "No interests or hobbies added yet."}</p>
+            <p>{publicInterests.length ? publicInterests.join(" · ") : "No interests or hobbies added yet."}</p>
           </article>
           <article className="profile-detail-card profile-social-card">
             <div className="profile-detail-kicker">FIND ME ELSEWHERE</div>
@@ -230,7 +239,7 @@ export default function PublicProfilePage() {
           </div>
           {gallery.length ? <div className="profile-gallery-grid">
             {gallery.map(photo => {
-              const imageUrl = createClient().storage.from("claimed-profile-photos").getPublicUrl(photo.storage_path).data.publicUrl;
+              const imageUrl = createClient().storage.from(photo.source_bucket).getPublicUrl(photo.storage_path).data.publicUrl;
               return <a href={imageUrl} target="_blank" rel="noreferrer" key={photo.id}><img src={imageUrl} alt={publicName + " gallery photo"} loading="lazy" /></a>;
             })}
           </div> : <div className="profile-gallery-empty"><span aria-hidden="true">＋</span><p>No photos added to the gallery yet.</p></div>}
