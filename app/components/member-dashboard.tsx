@@ -1,0 +1,180 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+
+type Review = {
+  id: string;
+  person_id: string;
+  category: string;
+  rating: number;
+  headline: string;
+  body: string;
+  status: string;
+  created_at: string;
+};
+type Person = { id: string; public_slug: string; public_first_name: string; town: string };
+type ReceivedReview = Review & { reviewer_display_name: string | null; reviewer_is_anonymous: boolean };
+
+const dateLabel = (value: string) => new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const statusLabel = (value: string) => ({ pending: "Awaiting moderation", approved: "Published", rejected: "Not approved", removed: "Removed" } as Record<string, string>)[value] || value;
+
+export default function MemberDashboard() {
+  const router = useRouter();
+  const [supabase] = useState(() => createClient());
+  const [loading, setLoading] = useState(true);
+  const [name, setName] = useState("Member");
+  const [slug, setSlug] = useState("");
+  const [given, setGiven] = useState<Review[]>([]);
+  const [received, setReceived] = useState<ReceivedReview[]>([]);
+  const [notice, setNotice] = useState("");
+  const [tab, setTab] = useState<"given" | "received">("given");
+  const [editing, setEditing] = useState<Review | null>(null);
+  const [category, setCategory] = useState("Dating");
+  const [rating, setRating] = useState("5");
+  const [headline, setHeadline] = useState("");
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { router.replace("/account/login?next=/account"); return; }
+    const [memberResult, givenResult, peopleResult] = await Promise.all([
+      supabase.from("member_profiles").select("display_name,public_slug").eq("id", user.id).maybeSingle(),
+      supabase.from("reviews").select("id,person_id,category,rating,headline,body,status,created_at").eq("author_id", user.id).order("created_at", { ascending: false }),
+      supabase.from("reviewed_people").select("id,public_slug,public_first_name,town").eq("member_match_id", user.id).eq("publication_status", "approved")
+    ]);
+    setName(memberResult.data?.display_name || user.user_metadata?.display_name || "Member");
+    setSlug(memberResult.data?.public_slug || "");
+    setGiven((givenResult.data || []) as Review[]);
+    const people = (peopleResult.data || []) as Person[];
+    if (people.length) {
+      const receivedResult = await supabase.from("reviews")
+        .select("id,person_id,category,rating,headline,body,status,created_at,reviewer_display_name,reviewer_is_anonymous")
+        .in("person_id", people.map(person => person.id))
+        .eq("status", "approved")
+        .order("created_at", { ascending: false });
+      setReceived((receivedResult.data || []) as ReceivedReview[]);
+    } else setReceived([]);
+    if (memberResult.error || givenResult.error || peopleResult.error) setNotice("Some account information could not be loaded. Please refresh the page.");
+    setLoading(false);
+  }, [router, supabase]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  function startEdit(review: Review) {
+    setEditing(review);
+    setCategory(review.category);
+    setRating(String(review.rating));
+    setHeadline(review.headline);
+    setBody(review.body);
+    setNotice("");
+  }
+
+  async function saveEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editing) return;
+    setBusy(true); setNotice("");
+    const { error } = await supabase.rpc("member_update_own_pending_review", {
+      p_review_id: editing.id, p_category: category, p_rating: Number(rating),
+      p_headline: headline, p_body: body
+    });
+    if (error) setNotice(error.message);
+    else { setEditing(null); setNotice("Your pending review has been updated."); await load(); }
+    setBusy(false);
+  }
+
+  async function requestAmendment(review: Review) {
+    const explanation = window.prompt("Tell our moderation team what needs correcting or removing. This request will be reviewed before any published review is changed.");
+    if (!explanation?.trim()) return;
+    setBusy(true); setNotice("");
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { router.replace("/account/login"); return; }
+    const { error } = await supabase.from("reports").insert({
+      reporter_id: user.id, review_id: review.id, person_id: review.person_id,
+      reason: "Author amendment request", details: explanation.trim()
+    });
+    setNotice(error ? error.message : "Your amendment request has been sent to the moderation team.");
+    setBusy(false);
+  }
+
+  async function signOut() {
+    await supabase.auth.signOut();
+    router.replace("/");
+    router.refresh();
+  }
+
+  if (loading) return <main className="portal-page"><section className="portal-card"><p>Loading your dashboard…</p></section></main>;
+
+  const average = received.length ? (received.reduce((sum, review) => sum + review.rating, 0) / received.length).toFixed(1) : "—";
+
+  return <main className="admin-page member-dashboard">
+    <header className="portal-header">
+      <Link href="/"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" /></Link>
+      <div className="member-dashboard-nav"><span>YOUR ACCOUNT</span><button type="button" onClick={signOut}>Sign out</button></div>
+    </header>
+    <div className="admin-main">
+      <div className="admin-welcome">
+        <div><div className="eyebrow dark">MEMBER DASHBOARD</div><h1>Welcome<br/><em>{name}.</em></h1></div>
+        <p>Your personal space to manage your reviews, profile and account. You can update your details whenever you want.</p>
+      </div>
+      {notice && <p className="portal-note" role="status">{notice}</p>}
+      <div className="admin-metrics member-metrics">
+        <article><span>Reviews given</span><strong>{given.length}</strong><small>All submission statuses</small></article>
+        <article><span>Reviews received</span><strong>{received.length}</strong><small>Approved reviews</small></article>
+        <article><span>Average rating</span><strong>{average}</strong><small>Based on approved feedback</small></article>
+      </div>
+      <section className="admin-panel member-quick-links">
+        <div className="admin-panel-heading"><div><h2>Manage your account</h2><p>Everything you need is here. Profile extras are optional.</p></div></div>
+        <div className="member-link-grid">
+          <Link href="/account/settings"><strong>Edit my profile</strong><span>Name, bio, interests, photos and social links ↗</span></Link>
+          <Link href="/account/profile"><strong>Profile picture</strong><span>Upload or change your picture ↗</span></Link>
+          {slug && <Link href={"/profile/" + slug}><strong>View public profile</strong><span>See how your profile appears to others ↗</span></Link>}
+          <Link href="/account/forgot-password"><strong>Password help</strong><span>Request a password reset ↗</span></Link>
+          <Link href="/contact"><strong>Contact support</strong><span>Get help from the Trystpilot team ↗</span></Link>
+        </div>
+      </section>
+      <section className="admin-panel">
+        <div className="admin-panel-heading"><div><h2>Your reviews</h2><p>Keep track of the feedback you have shared and the feedback published about you.</p></div></div>
+        <div className="member-tabs">
+          <button type="button" className={tab === "given" ? "active" : ""} onClick={() => setTab("given")}>Reviews I've given ({given.length})</button>
+          <button type="button" className={tab === "received" ? "active" : ""} onClick={() => setTab("received")}>Reviews I've received ({received.length})</button>
+        </div>
+        {tab === "given" ? (
+          given.length ? <div className="member-review-list">{given.map(review => <article className="member-review-card" key={review.id}>
+            <div className="member-review-meta"><span>{review.category} · {review.rating}/5</span><span className={"member-review-status status-" + review.status}>{statusLabel(review.status)}</span></div>
+            <h3>{review.headline}</h3><p>{review.body}</p><small>Submitted {dateLabel(review.created_at)}</small>
+            <div className="member-review-actions">
+              {review.status === "pending" && <button type="button" className="text-btn" onClick={() => startEdit(review)}>Edit pending review ↗</button>}
+              {review.status === "approved" && <button type="button" className="text-btn" disabled={busy} onClick={() => void requestAmendment(review)}>Request a correction or removal ↗</button>}
+              {review.status === "rejected" && <span className="portal-note">This review wasn't approved. Contact support if you need help.</span>}
+            </div>
+          </article>)}</div> : <p className="member-empty">You haven't submitted any reviews yet. When you do, you'll be able to track them here.</p>
+        ) : (
+          received.length ? <div className="member-review-list">{received.map(review => <article className="member-review-card" key={review.id}>
+            <div className="member-review-meta"><span>{review.category} · {review.rating}/5</span><span>{dateLabel(review.created_at)}</span></div>
+            <h3>{review.headline}</h3><p>{review.body}</p><small>{review.reviewer_is_anonymous || !review.reviewer_display_name ? "Anonymous reviewer" : "By " + review.reviewer_display_name}</small>
+          </article>)}</div> : <p className="member-empty">There are no approved reviews on your profile yet. If someone leaves feedback linked to your registered mobile number, it will appear here once approved.</p>
+        )}
+      </section>
+      <p className="sample-note">Reviews you've written never contribute to your own received rating. Published reviews remain subject to Trystpilot's moderation and correction process.</p>
+    </div>
+    {editing && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setEditing(null); }}>
+      <section className="modal" role="dialog" aria-modal="true" aria-labelledby="edit-member-review-title">
+        <button className="modal-close" type="button" onClick={() => setEditing(null)} aria-label="Close">×</button>
+        <div className="eyebrow dark">PENDING REVIEW</div><h2 id="edit-member-review-title">Edit your<br/><em>review.</em></h2>
+        <p>You can edit this while it is awaiting moderation. Once published, changes are handled by the moderation team.</p>
+        <form onSubmit={saveEdit}>
+          <label>Category<select value={category} onChange={event => setCategory(event.target.value)}><option>Dating</option><option>Relationships</option><option>Casual &amp; Hookups</option></select></label>
+          <label>Rating<select value={rating} onChange={event => setRating(event.target.value)}>{[5,4,3,2,1].map(value => <option key={value} value={value}>{value} / 5</option>)}</select></label>
+          <label>Headline<input value={headline} onChange={event => setHeadline(event.target.value)} required minLength={5} maxLength={120}/></label>
+          <label>Your experience<textarea rows={5} value={body} onChange={event => setBody(event.target.value)} required minLength={20} maxLength={3000}/></label>
+          <button className="primary-btn full" type="submit" disabled={busy}>{busy ? "Saving…" : "Save changes"} ↗</button>
+        </form>
+      </section>
+    </div>}
+  </main>;
+}
