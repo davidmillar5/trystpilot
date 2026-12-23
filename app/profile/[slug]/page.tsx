@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
@@ -37,7 +37,7 @@ function StarRating({ score }: { score: number }) { return <span className="rati
 export default function PublicProfilePage() {
   const params = useParams<{ slug: string }>();
   const slug = params.slug;
-  const router = useRouter();\n  const searchParams = useSearchParams();
+  const router = useRouter();\n
   const [profile, setProfile] = useState<Profile | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [member, setMember] = useState<Member | null>(null);
@@ -127,7 +127,7 @@ export default function PublicProfilePage() {
     return () => { active = false; };
   }, [slug, router]);
 
-  useEffect(() => {\n    const requestedReportId = searchParams.get("report");\n    if (requestedReportId && reviews.some(review => review.id === requestedReportId)) setReportingReviewId(requestedReportId);\n  }, [reviews, searchParams]);\n\n  const averageValue = useMemo(() => reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : null, [reviews]);
+  useEffect(() => {\n    const requestedReportId = new URLSearchParams(window.location.search).get("report");\n    if (requestedReportId && reviews.some(review => review.id === requestedReportId)) setReportingReviewId(requestedReportId);\n  }, [reviews]);\n\n  const averageValue = useMemo(() => reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : null, [reviews]);
   const average = averageValue === null ? "—" : averageValue.toFixed(1);
   const flagTone = (score: number) => score >= 3.6 ? "green" : score >= 3 ? "amber" : "red";
   const flagLabel = (score: number) => score >= 3.6 ? "Green flag: positive rating" : score >= 3 ? "Amber flag: mixed rating" : "Red flag: low rating";
