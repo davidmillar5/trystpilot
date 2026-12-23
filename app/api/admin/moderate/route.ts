@@ -39,5 +39,5 @@ export async function POST(request: NextRequest) {
     }
   } else return NextResponse.json({ error: "Invalid moderation action" }, { status: 400 });
 
-  return NextResponse.redirect(new URL("/admin?notice=Change%20saved", request.url), { status: 303 });
+  const destination = role.role === "admin" ? "/admin" : "/manager";\n  return NextResponse.redirect(new URL(destination + "?notice=Change%20saved", request.url), { status: 303 });
 }
