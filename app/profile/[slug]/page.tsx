@@ -134,7 +134,7 @@ export default function PublicProfilePage() {
       ? createClient().storage.from("claimed-profile-photos").getPublicUrl(profile.avatar_path).data.publicUrl
       : null;
   const publicName = member?.display_name || profile?.public_first_name || "Trystpilot member";
-  const socialLinks = member?.social_links || profile?.social_links || {};
+  const socialLinks: Record<string, string> = member?.social_links || profile?.social_links || {};
   const publicInterests = member?.interests || profile?.interests || [];
   const socialPlatforms = ["Instagram", "Facebook", "TikTok", "Snapchat", "X", "Website"];
 
