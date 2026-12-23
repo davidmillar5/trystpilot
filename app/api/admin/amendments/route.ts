@@ -28,6 +28,9 @@ export async function POST(request: NextRequest) {
   if (!["open", "investigating"].includes(amendment.status)) {
     return NextResponse.json({ error: "This request has already been handled" }, { status: 409 });
   }
+  if (amendment.request_type === "removal" && decision === "approved" && role.role !== "admin") {
+    return NextResponse.json({ error: "Only an administrator can remove a published review." }, { status: 403 });
+  }
 
   if (decision === "approved") {
     const { data: review, error: reviewReadError } = await db.from("reviews")
