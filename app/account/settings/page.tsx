@@ -125,7 +125,7 @@ export default function AccountPage() {
 
   if (loading) return <main className="portal-page"><section className="portal-card"><p>Loading your account…</p></section></main>;
   return <main className="portal-page">
-    <header className="portal-header"><Link href="/"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" /></Link><Link href="/">Back to home ↗</Link></header>
+    <header className="portal-header"><Link href="/"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" /></Link><Link href="/account">Back to dashboard ↗</Link></header>
     <section className="portal-card portal-wide">
       <div className="eyebrow dark">BUILD YOUR PROFILE</div>
       <h1>Make it<br/><em>your own.</em></h1>
