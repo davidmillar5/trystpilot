@@ -1,6 +1,8 @@
 -- Member profiles, private phone matching and contributor reputation.
 -- Apply after 202612220007_claimed_profile_gallery.sql.
 
+alter table public.reviews add column if not exists reviewer_profile_slug text;
+
 create or replace function public.normalise_mobile(p_mobile text)
 returns text language sql immutable
 as $$
@@ -184,8 +186,8 @@ begin
     update public.reviewed_people set member_match_id = v_matched_member where id = v_person and member_match_id is null;
   end if;
 
-  insert into public.reviews(author_id,person_id,category,rating,headline,body,status,reviewer_display_name,reviewer_is_anonymous)
-  select v_user, v_person, p_category, p_rating, trim(p_headline), trim(p_body), 'pending', mp.display_name, false
+  insert into public.reviews(author_id,person_id,category,rating,headline,body,status,reviewer_display_name,reviewer_is_anonymous,reviewer_profile_slug)
+  select v_user, v_person, p_category, p_rating, trim(p_headline), trim(p_body), 'pending', mp.display_name, false, mp.public_slug
   from public.member_profiles mp where mp.id = v_user;
   return v_person;
 end;
