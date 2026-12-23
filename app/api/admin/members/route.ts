@@ -25,8 +25,8 @@ export async function POST(request: NextRequest) {
   if (action === "delete") {
     // Also collect claimed public profiles owned or matched to this member.
     const [{ data: matchedPeople, error: matchedError }, { data: claimedPeople, error: claimedError }] = await Promise.all([
-      db.from("reviewed_people").select("id").eq("member_match_id", userId),
-      db.from("reviewed_people").select("id").eq("claimed_by", userId)
+      db.from("reviewed_people").select("id,avatar_path").eq("member_match_id", userId),
+      db.from("reviewed_people").select("id,avatar_path").eq("claimed_by", userId)
     ]);
     if (matchedError || claimedError) {
       return NextResponse.redirect(
@@ -44,7 +44,10 @@ export async function POST(request: NextRequest) {
           { status: 303 }
         );
       }
-      const galleryPaths = (galleryRows || []).map(row => row.storage_path);
+      const linkedAvatarPaths = [...(matchedPeople || []), ...(claimedPeople || [])]
+        .map(person => person.avatar_path)
+        .filter((path): path is string => Boolean(path));
+      const galleryPaths = Array.from(new Set([...(galleryRows || []).map(row => row.storage_path), ...linkedAvatarPaths]));
       if (galleryPaths.length) {
         const { error: removeGalleryError } = await db.storage.from("claimed-profile-photos").remove(galleryPaths);
         if (removeGalleryError) {
