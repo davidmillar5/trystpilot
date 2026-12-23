@@ -22,6 +22,39 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Check the account action and enter a reason of 10–1,000 characters." }, { status: 400 });
   }
 
+  if (action === "delete") {
+    // Remove public profile media through Supabase Storage before deleting the auth account.
+    for (const bucket of ["member-avatars", "member-profile-gallery"]) {
+      let offset = 0;
+      while (true) {
+        const { data: files, error: listError } = await db.storage.from(bucket).list(userId, {
+          limit: 1000,
+          offset
+        });
+        if (listError) {
+          return NextResponse.redirect(
+            new URL("/admin?notice=" + encodeURIComponent("Could not inspect the member's " + bucket + " files: " + listError.message), request.url),
+            { status: 303 }
+          );
+        }
+        const paths = (files || [])
+          .filter(file => file.id !== null)
+          .map(file => userId + "/" + file.name);
+        if (paths.length) {
+          const { error: removeError } = await db.storage.from(bucket).remove(paths);
+          if (removeError) {
+            return NextResponse.redirect(
+              new URL("/admin?notice=" + encodeURIComponent("Could not remove the member's profile media: " + removeError.message), request.url),
+              { status: 303 }
+            );
+          }
+        }
+        if (!files || files.length < 1000) break;
+        offset += files.length;
+      }
+    }
+  }
+
   const { error } = await db.rpc("admin_manage_member_account", {
     p_user_id: userId,
     p_action: action,
