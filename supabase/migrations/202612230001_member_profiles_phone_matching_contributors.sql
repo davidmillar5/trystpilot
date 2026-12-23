@@ -13,6 +13,10 @@ as $$
   end;
 $$;
 
+alter table public.reviewed_people
+  add column if not exists member_match_id uuid references auth.users(id) on delete set null;
+create index if not exists reviewed_people_member_match_idx on public.reviewed_people(member_match_id) where member_match_id is not null;
+
 alter table public.member_profiles
   add column if not exists public_slug text,
   add column if not exists biography text not null default '',
@@ -70,8 +74,8 @@ begin
   -- A matching number links eligible existing reviewed-person records to this member.
   -- This is a self-declaration, not proof of number ownership; no SMS is sent.
   update public.reviewed_people rp
-    set claimed_by = v_user, claim_status = 'claimed'
-    where rp.claimed_by is null
+    set member_match_id = v_user
+    where rp.member_match_id is null
       and exists (
         select 1 from public.reviewed_person_private rpp
         where rpp.person_id = rp.id
@@ -136,6 +140,7 @@ as $$
 declare
   v_user uuid := auth.uid();
   v_person uuid;
+  v_matched_member uuid;
   v_slug text;
   v_mobile text := public.normalise_mobile(p_target_mobile_number);
 begin
@@ -156,6 +161,11 @@ begin
   if p_gender not in ('Woman','Man','Non-binary','Prefer not to say') and p_gender is not null then raise exception 'Choose a valid gender option.'; end if;
   if (p_latitude is null) <> (p_longitude is null) then raise exception 'Location coordinates must be supplied together.'; end if;
 
+  select mpp.user_id into v_matched_member
+  from public.member_profile_private mpp
+  where mpp.mobile_normalised = v_mobile
+  limit 1;
+
   select rp.id into v_person
   from public.reviewed_people rp
   join public.reviewed_person_private rpp on rpp.person_id = rp.id
@@ -164,11 +174,14 @@ begin
 
   if v_person is null then
     v_slug := lower(regexp_replace(trim(p_first_name), '[^a-zA-Z0-9]+', '-', 'g')) || '-' || substr(gen_random_uuid()::text, 1, 8);
-    insert into public.reviewed_people(public_first_name,town,public_slug,publication_status,gender,latitude,longitude)
-    values(trim(p_first_name),trim(p_town),v_slug,'pending',p_gender,p_latitude,p_longitude)
+    insert into public.reviewed_people(public_first_name,town,public_slug,publication_status,gender,latitude,longitude,member_match_id)
+    values(trim(p_first_name),trim(p_town),v_slug,'pending',p_gender,p_latitude,p_longitude,v_matched_member)
     returning id into v_person;
     insert into public.reviewed_person_private(person_id, full_name, mobile_number)
     values(v_person, trim(p_first_name), trim(p_target_mobile_number));
+  end if;
+  if v_matched_member is not null then
+    update public.reviewed_people set member_match_id = v_matched_member where id = v_person and member_match_id is null;
   end if;
 
   insert into public.reviews(author_id,person_id,category,rating,headline,body,status,reviewer_display_name,reviewer_is_anonymous)
