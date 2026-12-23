@@ -176,7 +176,7 @@ export default function PublicProfilePage() {
             <div><strong>{new Set(reviews.map(item => item.category)).size}</strong><span>Categories</span></div>
           </div>
           <div className="profile-page-actions">
-            <button className="primary-btn" onClick={() => { setShowReview(true); setMessage(""); }}>Leave a review ↗</button>
+            {profile && <button className="primary-btn" onClick={() => { setShowReview(true); setMessage(""); }}>Leave a review ↗</button>}
             <button className="text-btn" onClick={share}>{copied ? "Link copied ✓" : "Share profile ↗"}</button>
             <a className="text-btn" href={`https://wa.me/?text=${encodeURIComponent("View this Trystpilot profile: " + shareUrl)}`} target="_blank" rel="noreferrer">WhatsApp ↗</a>
           </div>
@@ -184,7 +184,7 @@ export default function PublicProfilePage() {
         </section>
 
         <section className="profile-review-list">
-          <h2>Approved experiences</h2>
+          <h2>Reviews received</h2>
           {reviews.length ? reviews.map(review => (
             <article className="profile-review-item" key={review.id}>
               <div className="review-item-top"><span>{review.category === "Casual & Hookups" ? "Casual Connections" : review.category}</span><span>{review.rating}/5 <StarRating score={review.rating} /> <span className={`rating-flag ${flagTone(review.rating)}`} role="img" aria-label={flagLabel(review.rating)} title={flagLabel(review.rating)}>⚑︎</span> · {new Date(review.created_at).toLocaleDateString("en-GB")}</span></div>
@@ -207,7 +207,7 @@ export default function PublicProfilePage() {
         </section>}
         <p className="sample-note">Reviews reflect individual experiences and are published only after moderation. Email addresses, phone numbers and dates of birth are not displayed.</p>
       </div>
-      {showReview && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowReview(false); }}>
+      {showReview && profile && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowReview(false); }}>
         <section className="modal" role="dialog" aria-modal="true" aria-labelledby="review-title">
           <button className="modal-close" onClick={() => setShowReview(false)} aria-label="Close">×</button>
           <div className="eyebrow dark">SHARE WITH CARE</div><h2 id="review-title">Review<br/><em>{profile.public_first_name}.</em></h2>
