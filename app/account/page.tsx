@@ -9,6 +9,8 @@ export default function AccountPage() {
   const router = useRouter();
   const [displayName, setDisplayName] = useState("");
   const [mobile, setMobile] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [hideAge, setHideAge] = useState(false);
   const [bio, setBio] = useState("");
   const [interests, setInterests] = useState("");
   const [social, setSocial] = useState({ Instagram: "", Facebook: "", TikTok: "", Snapchat: "", X: "", Website: "" });
@@ -28,9 +30,9 @@ export default function AccountPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.replace("/account/login?next=/account"); return; }
       const { data: member } = await supabase.from("member_profiles")
-        .select("display_name,public_slug,biography,interests,social_links,avatar_path").eq("id", user.id).maybeSingle();
+        .select("display_name,public_slug,biography,interests,social_links,avatar_path,hide_age").eq("id", user.id).maybeSingle();
       const { data: contact } = await supabase.from("member_profile_private")
-        .select("mobile_number").eq("user_id", user.id).maybeSingle();
+        .select("mobile_number,date_of_birth").eq("user_id", user.id).maybeSingle();
       const { data: canonicalSlug } = member?.public_slug
         ? await supabase.rpc("get_member_canonical_profile_slug", { p_member_slug: member.public_slug })
         : { data: null };
@@ -48,6 +50,8 @@ export default function AccountPage() {
       setAvatarPath(member?.avatar_path || null);
       setGalleryCount(count || 0);
       setMobile(contact?.mobile_number || user.user_metadata?.mobile_number || "");
+      setDateOfBirth(contact?.date_of_birth || "");
+      setHideAge(member?.hide_age || false);
       setLoading(false);
     }
     load();
@@ -79,6 +83,11 @@ export default function AccountPage() {
         p_social_links: links
       });
       if (detailsError) throw detailsError;
+      const { error: privacyError } = await supabase.rpc("save_member_profile_privacy", {
+        p_date_of_birth: dateOfBirth || null,
+        p_hide_age: hideAge
+      });
+      if (privacyError) throw privacyError;
       if (avatarFile) {
         if (!["image/jpeg","image/png","image/webp"].includes(avatarFile.type) || avatarFile.size > 5 * 1024 * 1024) {
           throw new Error("Profile picture must be JPG, PNG or WebP and no larger than 5MB.");
@@ -125,6 +134,9 @@ export default function AccountPage() {
         <label>Display name<input value={displayName} onChange={e=>setDisplayName(e.target.value)} required maxLength={60} autoComplete="nickname" /></label>
         <label>Mobile number<input type="tel" value={mobile} onChange={e=>setMobile(e.target.value)} required autoComplete="tel" placeholder="e.g. 07700 900123" /></label>
         <label className="portal-consent"><input type="checkbox" required/><span>I confirm this is my mobile number and understand it will be used privately for review matching.</span></label><p className="portal-note">No SMS is sent at this stage. This self-confirmation is not independent proof of identity or ownership.</p>
+        <div className="profile-onboarding-subhead"><h2>Date of birth</h2><p>Optional. Your age is calculated automatically and your full date of birth is never shown publicly.</p></div>
+        <label>Date of birth (optional)<input type="date" value={dateOfBirth} max={new Date().toISOString().slice(0,10)} onChange={e=>setDateOfBirth(e.target.value)} /></label>
+        <label className="portal-consent"><input type="checkbox" checked={hideAge} onChange={e=>setHideAge(e.target.checked)} /><span>Hide my age from my public profile</span></label>
         <label>Short bio (optional)<textarea rows={4} maxLength={500} value={bio} onChange={e=>setBio(e.target.value)} placeholder="A little about yourself…" /></label>
         <label>Interests and hobbies (optional)<input value={interests} onChange={e=>setInterests(e.target.value)} placeholder="e.g. travel, cooking, live music" /></label>
         <div className="profile-onboarding-subhead"><h2>Social links</h2><p>All optional. Only add links you’re happy to share publicly.</p></div>
