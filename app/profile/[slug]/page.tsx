@@ -37,7 +37,8 @@ function StarRating({ score }: { score: number }) { return <span className="rati
 export default function PublicProfilePage() {
   const params = useParams<{ slug: string }>();
   const slug = params.slug;
-  const router = useRouter();\n
+  const router = useRouter();
+
   const [profile, setProfile] = useState<Profile | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [member, setMember] = useState<Member | null>(null);
@@ -127,7 +128,12 @@ export default function PublicProfilePage() {
     return () => { active = false; };
   }, [slug, router]);
 
-  useEffect(() => {\n    const requestedReportId = new URLSearchParams(window.location.search).get("report");\n    if (requestedReportId && reviews.some(review => review.id === requestedReportId)) setReportingReviewId(requestedReportId);\n  }, [reviews]);\n\n  const averageValue = useMemo(() => reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : null, [reviews]);
+  useEffect(() => {
+    const requestedReportId = new URLSearchParams(window.location.search).get("report");
+    if (requestedReportId && reviews.some(review => review.id === requestedReportId)) setReportingReviewId(requestedReportId);
+  }, [reviews]);
+
+  const averageValue = useMemo(() => reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : null, [reviews]);
   const average = averageValue === null ? "—" : averageValue.toFixed(1);
   const flagTone = (score: number) => score >= 3.6 ? "green" : score >= 3 ? "amber" : "red";
   const flagLabel = (score: number) => score >= 3.6 ? "Green flag: positive rating" : score >= 3 ? "Amber flag: mixed rating" : "Red flag: low rating";
@@ -149,7 +155,23 @@ export default function PublicProfilePage() {
     } catch { /* The visitor may dismiss the share sheet. */ }
   }
 
-  async function submitReport(event: FormEvent<HTMLFormElement>) {\n    event.preventDefault();\n    if (!reportingReviewId || !profile) return;\n    setReportBusy(true); setReportMessage("");\n    try {\n      const supabase = createClient();\n      const { data: { user } } = await supabase.auth.getUser();\n      if (!user) { setReportMessage("Please sign in to report a review. You can create a free account if you do not already have one."); return; }\n      const { error: reportError } = await supabase.from("reports").insert({ reporter_id: user.id, review_id: reportingReviewId, person_id: profile.id, reason: reportReason, details: reportDetails.trim() || null });\n      if (reportError) throw reportError;\n      setReportMessage("Thank you. Your report has been sent to the moderation team. The review will remain visible unless a moderator decides action is needed.");\n      setReportDetails("");\n    } catch (err) { setReportMessage(err instanceof Error ? err.message : "We couldn’t submit your report. Please try again."); }\n    finally { setReportBusy(false); }\n  }\n\n  async function submitReview(event: FormEvent<HTMLFormElement>) {
+  async function submitReport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!reportingReviewId || !profile) return;
+    setReportBusy(true); setReportMessage("");
+    try {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { setReportMessage("Please sign in to report a review. You can create a free account if you do not already have one."); return; }
+      const { error: reportError } = await supabase.from("reports").insert({ reporter_id: user.id, review_id: reportingReviewId, person_id: profile.id, reason: reportReason, details: reportDetails.trim() || null });
+      if (reportError) throw reportError;
+      setReportMessage("Thank you. Your report has been sent to the moderation team. The review will remain visible unless a moderator decides action is needed.");
+      setReportDetails("");
+    } catch (err) { setReportMessage(err instanceof Error ? err.message : "We couldn’t submit your report. Please try again."); }
+    finally { setReportBusy(false); }
+  }
+
+  async function submitReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setMessage("");
     try {
@@ -256,7 +278,8 @@ export default function PublicProfilePage() {
               <div className="review-item-top"><span>{review.category === "Casual & Hookups" ? "Casual Connections" : review.category}</span><span>{review.rating}/5 <StarRating score={review.rating} /> <span className={`rating-flag ${flagTone(review.rating)}`} role="img" aria-label={flagLabel(review.rating)} title={flagLabel(review.rating)}>⚑︎</span> · {new Date(review.created_at).toLocaleDateString("en-GB")}</span></div>
               <h3>{review.headline}</h3>
               <p>{review.body}</p>
-              <small>{review.reviewer_is_anonymous || !review.reviewer_display_name ? "Anonymous reviewer" : review.reviewer_profile_slug ? <Link href={"/profile/"+review.reviewer_profile_slug}>{review.reviewer_display_name}</Link> : review.reviewer_display_name}</small>\n              <button type="button" className="text-btn review-report-link" onClick={() => { setReportingReviewId(review.id); setReportReason("False or misleading information"); setReportDetails(""); setReportMessage(""); }}>Report review</button>
+              <small>{review.reviewer_is_anonymous || !review.reviewer_display_name ? "Anonymous reviewer" : review.reviewer_profile_slug ? <Link href={"/profile/"+review.reviewer_profile_slug}>{review.reviewer_display_name}</Link> : review.reviewer_display_name}</small>
+              <button type="button" className="text-btn review-report-link" onClick={() => { setReportingReviewId(review.id); setReportReason("False or misleading information"); setReportDetails(""); setReportMessage(""); }}>Report review</button>
             </article>
           )) : <p>No approved reviews are published on this profile yet.</p>}
         </section>
