@@ -9,7 +9,8 @@ type Claim={id:string;status:string;created_at:string;person_id:string;claimant_
 type Staff={user_id:string;role:string};
 type Contact={id:string;sender_name:string;sender_email:string;subject:string;message:string;status:string;admin_notes:string|null;created_at:string};
 type Recovery={id:string;requester_name:string;contact_email:string;account_email:string|null;requested_email:string|null;issue_type:string;details:string;status:string;admin_notes:string|null;created_at:string};
-type Member={id:string;display_name:string;public_slug:string|null;profile_completed_at:string|null;created_at:string};\ntype Amendment={id:string;review_id:string;author_id:string;request_type:string;explanation:string;proposed_category:string|null;proposed_rating:number|null;proposed_headline:string|null;proposed_body:string|null;original_review:any;status:string;staff_notes:string|null;created_at:string};
+type Member={id:string;display_name:string;public_slug:string|null;profile_completed_at:string|null;created_at:string};
+type Amendment={id:string;review_id:string;author_id:string;request_type:string;explanation:string;proposed_category:string|null;proposed_rating:number|null;proposed_headline:string|null;proposed_body:string|null;original_review:any;status:string;staff_notes:string|null;created_at:string};
 
 const date=(value:string)=>new Date(value).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"});
 const issueLabel=(value:string)=>({changed_email:"Changed email",lost_mobile:"Lost mobile access",changed_mobile:"Changed mobile",lost_both:"Lost email and mobile",other:"Other"} as Record<string,string>)[value]||value;
