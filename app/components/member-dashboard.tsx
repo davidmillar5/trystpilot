@@ -36,7 +36,14 @@ export default function MemberDashboard() {
   const [rating, setRating] = useState("5");
   const [headline, setHeadline] = useState("");
   const [body, setBody] = useState("");
-  const [busy, setBusy] = useState(false);\n  const [amendmentTarget, setAmendmentTarget] = useState<Review | null>(null);\n  const [amendmentType, setAmendmentType] = useState<"correction" | "removal">("correction");\n  const [amendmentExplanation, setAmendmentExplanation] = useState("");\n  const [proposedCategory, setProposedCategory] = useState("");\n  const [proposedRating, setProposedRating] = useState("");\n  const [proposedHeadline, setProposedHeadline] = useState("");\n  const [proposedBody, setProposedBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [amendmentTarget, setAmendmentTarget] = useState<Review | null>(null);
+  const [amendmentType, setAmendmentType] = useState<"correction" | "removal">("correction");
+  const [amendmentExplanation, setAmendmentExplanation] = useState("");
+  const [proposedCategory, setProposedCategory] = useState("");
+  const [proposedRating, setProposedRating] = useState("");
+  const [proposedHeadline, setProposedHeadline] = useState("");
+  const [proposedBody, setProposedBody] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
