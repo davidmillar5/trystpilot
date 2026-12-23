@@ -119,6 +119,11 @@ create policy "Public can view approved member contributions"
     )
   );
 
+-- Remove earlier overloads so PostgREST resolves the required-mobile RPC unambiguously.
+drop function if exists public.submit_experience(text,text,text,integer,text,text);
+drop function if exists public.submit_experience(text,text,text,integer,text,text,text);
+drop function if exists public.submit_experience(text,text,text,integer,text,text,text,double precision,double precision);
+
 -- Require the reviewer's account and the target person's mobile number.
 create or replace function public.submit_experience(
   p_first_name text, p_town text, p_category text, p_rating integer,
