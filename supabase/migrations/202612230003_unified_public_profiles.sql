@@ -110,3 +110,5 @@ as $$
 $$;
 revoke all on function public.get_member_public_profile(text) from public;
 grant execute on function public.get_member_public_profile(text) to anon, authenticated;
+
+notify pgrst, 'reload schema';
