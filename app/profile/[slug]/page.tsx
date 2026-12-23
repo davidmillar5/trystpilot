@@ -17,8 +17,8 @@ type Profile = {
   social_links: Record<string, string> | null;
   claim_status: string;
 };
-type Member = { user_id: string; display_name: string; biography: string; avatar_path: string | null; contribution_count: number; contributor_badge: string | null };
-type Contribution = { id: string; category: string; rating: number; headline: string; body: string; created_at: string; reviewed_people?: { public_first_name: string; town: string; public_slug: string } | null };
+type Member = { display_name: string; biography: string; avatar_path: string | null; contribution_count: number; contributor_badge: string | null };
+type Contribution = { id: string; category: string; rating: number; headline: string; body: string; created_at: string; reviewed_person_first_name: string | null; reviewed_person_town: string | null; reviewed_person_slug: string | null };
 type Review = {
   id: string;
   category: string;
@@ -92,7 +92,9 @@ export default function PublicProfilePage() {
         ? supabase.from("reviews").select("id,category,rating,headline,body,created_at,reviewer_display_name,reviewer_is_anonymous,reviewer_profile_slug").eq("person_id", linkedPerson.id).eq("status", "approved").order("created_at", { ascending: false })
         : Promise.resolve({ data: [], error: null });
       const authoredRequest = memberData
-        ? supabase.from("reviews").select("id,category,rating,headline,body,created_at,reviewed_people(public_first_name,town,public_slug)").eq("author_id", memberData.user_id).eq("status", "approved").order("created_at", { ascending: false })
+        ? linkedPerson
+          ? supabase.rpc("get_member_contributions_for_person", { p_person_id: linkedPerson.id })
+          : supabase.rpc("get_member_contributions_by_slug", { p_member_slug: slug })
         : Promise.resolve({ data: [], error: null });
       const [{ data: published, error: reviewError }, { data: authored, error: authoredError }] = await Promise.all([publishedRequest, authoredRequest]);
       if (!active) return;
@@ -206,7 +208,7 @@ export default function PublicProfilePage() {
             <article className="profile-review-item" key={item.id}>
               <div className="review-item-top"><span>{item.category}</span><span>{item.rating}/5 · {new Date(item.created_at).toLocaleDateString("en-GB")}</span></div>
               <h3>{item.headline}</h3><p>{item.body}</p>
-              {item.reviewed_people && <small>Review about <Link href={"/profile/"+item.reviewed_people.public_slug}>{item.reviewed_people.public_first_name} · {item.reviewed_people.town}</Link></small>}
+              {item.reviewed_person_slug && <small>Review about <Link href={"/profile/"+item.reviewed_person_slug}>{item.reviewed_person_first_name} · {item.reviewed_person_town}</Link></small>}
             </article>
           )) : <p>No approved contributions yet.</p>}
         </section>}
