@@ -1,3 +1,5 @@
+alter table public.reviews add column if not exists reviewer_profile_slug text;
+
 -- Require a target mobile number when reviewing an already-listed profile.
 create or replace function public.submit_review_for_profile_with_mobile(
   p_person_id uuid,
@@ -39,8 +41,8 @@ begin
   if p_headline is null or char_length(trim(p_headline)) not between 5 and 120 then raise exception 'Your headline must be 5–120 characters.'; end if;
   if p_body is null or char_length(trim(p_body)) not between 20 and 3000 then raise exception 'Your experience must be 20–3,000 characters.'; end if;
 
-  insert into public.reviews(author_id,person_id,category,rating,headline,body,status,reviewer_display_name,reviewer_is_anonymous)
-  select v_user,p_person_id,p_category,p_rating,trim(p_headline),trim(p_body),'pending',mp.display_name,false
+  insert into public.reviews(author_id,person_id,category,rating,headline,body,status,reviewer_display_name,reviewer_is_anonymous,reviewer_profile_slug)
+  select v_user,p_person_id,p_category,p_rating,trim(p_headline),trim(p_body),'pending',mp.display_name,false,mp.public_slug
   from public.member_profiles mp where mp.id = v_user
   returning id into v_review;
   return v_review;
