@@ -17,6 +17,7 @@ type Review = {
 };
 type Person = { id: string; public_slug: string; public_first_name: string; town: string };
 type ReceivedReview = Review & { reviewer_display_name: string | null; reviewer_is_anonymous: boolean };
+type MemberAmendment = { id: string; review_id: string; request_type: string; explanation: string; status: string; created_at: string };
 
 const dateLabel = (value: string) => new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const statusLabel = (value: string) => ({ pending: "Awaiting moderation", approved: "Published", rejected: "Not approved", removed: "Removed" } as Record<string, string>)[value] || value;
@@ -29,6 +30,7 @@ export default function MemberDashboard() {
   const [slug, setSlug] = useState("");
   const [given, setGiven] = useState<Review[]>([]);
   const [received, setReceived] = useState<ReceivedReview[]>([]);
+  const [amendments, setAmendments] = useState<MemberAmendment[]>([]);
   const [notice, setNotice] = useState("");
   const [tab, setTab] = useState<"given" | "received">("given");
   const [editing, setEditing] = useState<Review | null>(null);
@@ -49,14 +51,16 @@ export default function MemberDashboard() {
     setLoading(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.replace("/account/login?next=/account"); return; }
-    const [memberResult, givenResult, peopleResult] = await Promise.all([
+    const [memberResult, givenResult, peopleResult, amendmentResult] = await Promise.all([
       supabase.from("member_profiles").select("display_name,public_slug").eq("id", user.id).maybeSingle(),
       supabase.from("reviews").select("id,person_id,category,rating,headline,body,status,created_at").eq("author_id", user.id).order("created_at", { ascending: false }),
-      supabase.from("reviewed_people").select("id,public_slug,public_first_name,town").eq("member_match_id", user.id).eq("publication_status", "approved")
+      supabase.from("reviewed_people").select("id,public_slug,public_first_name,town").eq("member_match_id", user.id).eq("publication_status", "approved"),
+      supabase.from("review_amendment_requests").select("id,review_id,request_type,explanation,status,created_at").eq("author_id", user.id).order("created_at", { ascending: false })
     ]);
     setName(memberResult.data?.display_name || user.user_metadata?.display_name || "Member");
     setSlug(memberResult.data?.public_slug || "");
     setGiven((givenResult.data || []) as Review[]);
+    setAmendments((amendmentResult.data || []) as MemberAmendment[]);
     const people = (peopleResult.data || []) as Person[];
     if (people.length) {
       const receivedResult = await supabase.from("reviews")
@@ -66,7 +70,7 @@ export default function MemberDashboard() {
         .order("created_at", { ascending: false });
       setReceived((receivedResult.data || []) as ReceivedReview[]);
     } else setReceived([]);
-    if (memberResult.error || givenResult.error || peopleResult.error) setNotice("Some account information could not be loaded. Please refresh the page.");
+    if (memberResult.error || givenResult.error || peopleResult.error || amendmentResult.error) setNotice("Some account information could not be loaded. Please refresh the page.");
     setLoading(false);
   }, [router, supabase]);
 
@@ -124,6 +128,7 @@ export default function MemberDashboard() {
     else {
       setAmendmentTarget(null);
       setNotice("Your request has been recorded for moderation. The published version remains unchanged until a moderator reviews it.");
+      await load();
     }
     setBusy(false);
   }
@@ -174,6 +179,7 @@ export default function MemberDashboard() {
           given.length ? <div className="member-review-list">{given.map(review => <article className="member-review-card" key={review.id}>
             <div className="member-review-meta"><span>{review.category} · {review.rating}/5</span><span className={"member-review-status status-" + review.status}>{statusLabel(review.status)}</span></div>
             <h3>{review.headline}</h3><p>{review.body}</p><small>Submitted {dateLabel(review.created_at)}</small>
+            {amendments.filter(item => item.review_id === review.id).length > 0 && <div className="member-amendment-history"><strong>Amendment history</strong>{amendments.filter(item => item.review_id === review.id).map(item => <p key={item.id}>{item.request_type === "removal" ? "Removal request" : "Correction request"} · {({ open: "Awaiting moderation", investigating: "Being reviewed", approved: "Approved", declined: "Declined" } as Record<string,string>)[item.status] || item.status} · {dateLabel(item.created_at)}</p>)}</div>}
             <div className="member-review-actions">
               {review.status === "pending" && <button type="button" className="text-btn" onClick={() => startEdit(review)}>Edit pending review ↗</button>}
               {review.status === "approved" && <button type="button" className="text-btn" disabled={busy} onClick={() => requestAmendment(review)}>Request a correction or removal ↗</button>}
