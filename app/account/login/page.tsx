@@ -18,7 +18,7 @@ export default function LoginPage(){
       const { error } = await supabase.auth.signInWithPassword({email,password});
       if(error) throw error;
       const next = new URLSearchParams(window.location.search).get("next");
-      router.push(next && next.startsWith("/") ? next : "/account");
+      router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/account");
       router.refresh();
     } catch(err) {
       setMessage(err instanceof Error ? err.message : "Unable to sign in. Please try again.");
