@@ -13,6 +13,12 @@ alter table public.review_amendment_requests
   add constraint review_amendment_requests_author_id_fkey
   foreign key (author_id) references auth.users(id) on delete set null;
 
+-- A deleted former staff member must not block account deletion through moderation metadata.
+alter table public.reviews drop constraint if exists reviews_moderated_by_fkey;
+alter table public.reviews
+  add constraint reviews_moderated_by_fkey
+  foreign key (moderated_by) references auth.users(id) on delete set null;
+
 create table if not exists public.member_account_action_log (
   id uuid primary key default gen_random_uuid(),
   target_user_id uuid,
