@@ -146,7 +146,7 @@ export default function PublicProfilePage() {
   const publicName = member?.display_name || profile?.public_first_name || "Trystpilot member";
   const socialLinks: Record<string, string> = member?.social_links || profile?.social_links || {};
   const publicInterests = member?.interests || profile?.interests || [];
-  const socialPlatforms = ["Instagram", "Facebook", "TikTok", "Snapchat", "X", "Website"];
+  const socialPlatforms = ["Instagram", "Facebook", "TikTok", "Snapchat", "X"];
 
   async function share() {
     try {
