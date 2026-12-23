@@ -45,6 +45,10 @@ create policy "Authors can request amendments to their published reviews"
       where r.id = review_id and r.author_id = auth.uid() and r.status = 'approved'
     )
   );
+drop policy if exists "Authors can read own review amendment requests" on public.review_amendment_requests;
+create policy "Authors can read own review amendment requests"
+  on public.review_amendment_requests for select to authenticated
+  using (author_id = auth.uid());
 drop policy if exists "Staff can read review amendment requests" on public.review_amendment_requests;
 create policy "Staff can read review amendment requests"
   on public.review_amendment_requests for select to authenticated
