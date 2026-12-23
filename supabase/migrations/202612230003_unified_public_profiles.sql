@@ -84,3 +84,29 @@ revoke all on function public.get_member_contributions_for_person(uuid) from pub
 revoke all on function public.get_member_contributions_by_slug(text) from public;
 grant execute on function public.get_member_contributions_for_person(uuid) to anon, authenticated;
 grant execute on function public.get_member_contributions_by_slug(text) to anon, authenticated;
+
+-- Replace the original member-profile RPC so its public response no longer
+-- contains the authentication user UUID.
+drop function if exists public.get_member_public_profile(text);
+create function public.get_member_public_profile(p_slug text)
+returns table (
+  display_name text, biography text, avatar_path text,
+  contribution_count bigint, contributor_badge text
+)
+language sql stable security definer set search_path = public
+as $$
+  select mp.display_name, mp.biography, mp.avatar_path,
+    count(r.id) filter (where r.status = 'approved') as contribution_count,
+    case
+      when count(r.id) filter (where r.status = 'approved') >= 25 then 'Community Champion'
+      when count(r.id) filter (where r.status = 'approved') >= 10 then 'Trusted Contributor'
+      when count(r.id) filter (where r.status = 'approved') >= 3 then 'Helpful Contributor'
+      else null
+    end
+  from public.member_profiles mp
+  left join public.reviews r on r.author_id = mp.id
+  where mp.public_slug = p_slug and mp.profile_completed_at is not null
+  group by mp.id, mp.display_name, mp.biography, mp.avatar_path;
+$$;
+revoke all on function public.get_member_public_profile(text) from public;
+grant execute on function public.get_member_public_profile(text) to anon, authenticated;
