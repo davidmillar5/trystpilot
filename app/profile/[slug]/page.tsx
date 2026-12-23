@@ -49,7 +49,6 @@ export default function PublicProfilePage() {
   const [category, setCategory] = useState("Dating");
   const [rating, setRating] = useState("5");
   const [headline, setHeadline] = useState("");
-  const [targetMobile, setTargetMobile] = useState("");
   const [body, setBody] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -154,18 +153,18 @@ export default function PublicProfilePage() {
       if (!user) { setMessage("You need a member account to leave a review. Please create an account or sign in; your review draft is still here."); return; }
       const { data: member } = await supabase.from("member_profiles").select("profile_completed_at").eq("id", user.id).maybeSingle();
       if (!member?.profile_completed_at) { setMessage("Please complete your member profile before leaving a review. Your review draft is still here."); return; }
-      if (!profile) throw new Error("Profile not loaded.");
-      const { error: submitError } = await supabase.rpc("submit_review_for_profile_with_mobile", {
-        p_person_id: profile.id,
+      const reviewArgs = {
         p_category: category,
         p_rating: Number(rating),
         p_headline: headline,
-        p_body: body,
-        p_target_mobile_number: targetMobile.trim()
-      });
+        p_body: body
+      };
+      const { error: submitError } = profile
+        ? await supabase.rpc("submit_review_for_profile", { p_person_id: profile.id, ...reviewArgs })
+        : await supabase.rpc("submit_review_for_member_slug", { p_member_slug: slug, ...reviewArgs });
       if (submitError) throw submitError;
       setMessage("Thank you. Your review has been submitted privately for moderation and will only appear if approved.");
-      setHeadline(""); setBody(""); setTargetMobile("");
+      setHeadline(""); setBody("");
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "We couldn't submit your review. Please try again.");
     } finally { setBusy(false); }
@@ -198,7 +197,7 @@ export default function PublicProfilePage() {
             <div><strong>{new Set(reviews.map(item => item.category)).size}</strong><span>Categories</span></div>
           </div>
           <div className="profile-page-actions">
-            {profile && <button className="primary-btn" onClick={() => { setShowReview(true); setMessage(""); }}>Leave a review ↗</button>}
+            {(profile || member) && <button className="primary-btn" onClick={() => { setShowReview(true); setMessage(""); }}>Leave feedback ↗</button>}
             <button className="text-btn" onClick={share}>{copied ? "Link copied ✓" : "Share profile ↗"}</button>
             <a className="text-btn" href={`https://wa.me/?text=${encodeURIComponent("View this Trystpilot profile: " + shareUrl)}`} target="_blank" rel="noreferrer">WhatsApp ↗</a>
           </div>
@@ -269,13 +268,13 @@ export default function PublicProfilePage() {
         </section>}
         <p className="sample-note">Reviews reflect individual experiences and are published only after moderation. Email addresses, phone numbers and dates of birth are not displayed.</p>
       </div>
-      {showReview && profile && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowReview(false); }}>
+      {showReview && (profile || member) && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowReview(false); }}>
         <section className="modal" role="dialog" aria-modal="true" aria-labelledby="review-title">
           <button className="modal-close" onClick={() => setShowReview(false)} aria-label="Close">×</button>
-          <div className="eyebrow dark">SHARE WITH CARE</div><h2 id="review-title">Review<br/><em>{profile.public_first_name}.</em></h2>
+          <div className="eyebrow dark">SHARE WITH CARE</div><h2 id="review-title">Leave feedback<br/><em>{profile?.public_first_name || publicName}.</em></h2>
           <p>You must have a Trystpilot member account and complete your member profile before submitting. All submissions are held for moderation.</p>
           <form onSubmit={submitReview}>
-            <label>Person’s mobile number<input type="tel" value={targetMobile} onChange={e=>setTargetMobile(e.target.value)} required placeholder="Enter the mobile number linked to this profile" /></label><p className="portal-note">This is checked privately against the profile and is never shown publicly.</p><label>Category<select value={category} onChange={e => setCategory(e.target.value)}><option>Dating</option><option>Relationships</option><option>Casual &amp; Hookups</option></select></label>
+            <label>Category<select value={category} onChange={e => setCategory(e.target.value)}><option>Dating</option><option>Relationships</option><option>Casual &amp; Hookups</option></select></label>
             <label>Rating<select value={rating} onChange={e => setRating(e.target.value)}><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Mixed</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label>
             <label>Headline<input value={headline} onChange={e => setHeadline(e.target.value)} minLength={5} maxLength={120} required /></label>
             <label>Your experience<textarea rows={5} value={body} onChange={e => setBody(e.target.value)} minLength={20} maxLength={3000} required placeholder="Describe only what you personally experienced. Avoid identifying details." /></label>
