@@ -13,7 +13,7 @@ export default function AccountPage() {
   const [hideAge, setHideAge] = useState(false);
   const [bio, setBio] = useState("");
   const [interests, setInterests] = useState("");
-  const [social, setSocial] = useState({ Instagram: "", Facebook: "", TikTok: "", Snapchat: "", X: "", Website: "" });
+  const [social, setSocial] = useState({ Instagram: "", Facebook: "", TikTok: "", Snapchat: "", X: "" });
   const [avatarPath, setAvatarPath] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
@@ -45,7 +45,7 @@ export default function AccountPage() {
       setInterests((member?.interests || []).join(", "));
       setSocial({
         Instagram: links.Instagram || "", Facebook: links.Facebook || "", TikTok: links.TikTok || "",
-        Snapchat: links.Snapchat || "", X: links.X || "", Website: links.Website || ""
+        Snapchat: links.Snapchat || "", X: links.X || ""
       });
       setAvatarPath(member?.avatar_path || null);
       setGalleryCount(count || 0);
@@ -140,7 +140,7 @@ export default function AccountPage() {
         <label>Short bio (optional)<textarea rows={4} maxLength={500} value={bio} onChange={e=>setBio(e.target.value)} placeholder="A little about yourself…" /></label>
         <label>Interests and hobbies (optional)<input value={interests} onChange={e=>setInterests(e.target.value)} placeholder="e.g. travel, cooking, live music" /></label>
         <div className="profile-onboarding-subhead"><h2>Social links</h2><p>All optional. Only add links you’re happy to share publicly.</p></div>
-        {(["Instagram","Facebook","TikTok","Snapchat","X","Website"] as const).map(platform => <label key={platform}>{platform} (optional)<input type="url" value={social[platform]} onChange={e=>setSocial(current=>({...current,[platform]:e.target.value}))} placeholder="https://…" /></label>)}
+        {(["Instagram","Facebook","TikTok","Snapchat","X"] as const).map(platform => <label key={platform}>{platform} (optional)<input type="url" value={social[platform]} onChange={e=>setSocial(current=>({...current,[platform]:e.target.value}))} placeholder="https://…" /></label>)}
         <div className="profile-onboarding-subhead"><h2>Profile picture</h2><p>Optional. JPG, PNG or WebP, up to 5MB.</p></div>
         {avatarPath && <p className="portal-note">You already have a profile picture. Choose a new one to replace it.</p>}
         <label>Upload profile picture (optional)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setAvatarFile(e.target.files?.[0] || null)} /></label>
