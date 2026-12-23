@@ -72,6 +72,7 @@ begin
   values(v_user, trim(p_mobile_number), true)
   on conflict(user_id) do update set mobile_number = excluded.mobile_number,
     mobile_confirmed_by_member = true, updated_at = now();
+  update public.reviews set reviewer_profile_slug = v_slug where author_id = v_user;
 
   -- A matching number links eligible existing reviewed-person records to this member.
   -- This is a self-declaration, not proof of number ownership; no SMS is sent.
