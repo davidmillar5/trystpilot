@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
@@ -37,6 +37,7 @@ function StarRating({ score }: { score: number }) { return <span className="rati
 export default function PublicProfilePage() {
   const params = useParams<{ slug: string }>();
   const slug = params.slug;
+  const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [member, setMember] = useState<Member | null>(null);
@@ -78,6 +79,13 @@ export default function PublicProfilePage() {
           return;
         }
         memberData = found as Member;
+        const { data: canonicalPerson } = await supabase.from("reviewed_people")
+          .select("public_slug").eq("member_match_id", memberData.user_id)
+          .eq("publication_status", "approved").order("created_at", { ascending: true }).limit(1).maybeSingle();
+        if (canonicalPerson?.public_slug && canonicalPerson.public_slug !== slug) {
+          router.replace("/profile/" + canonicalPerson.public_slug);
+          return;
+        }
       } else if (linkedPerson.member_match_id) {
         const { data: memberResult } = await supabase.rpc("get_member_public_profile_by_user", { p_user_id: linkedPerson.member_match_id });
         const found = Array.isArray(memberResult) ? memberResult[0] : memberResult;
@@ -100,7 +108,7 @@ export default function PublicProfilePage() {
     }
     load();
     return () => { active = false; };
-  }, [slug]);
+  }, [slug, router]);
 
   const averageValue = useMemo(() => reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : null, [reviews]);
   const average = averageValue === null ? "—" : averageValue.toFixed(1);
@@ -112,7 +120,7 @@ export default function PublicProfilePage() {
     : profile?.avatar_path
       ? createClient().storage.from("claimed-profile-photos").getPublicUrl(profile.avatar_path).data.publicUrl
       : null;
-  const publicName = profile?.public_first_name || member?.display_name || "Trystpilot member";
+  const publicName = member?.display_name || profile?.public_first_name || "Trystpilot member";
 
   async function share() {
     try {
@@ -148,7 +156,7 @@ export default function PublicProfilePage() {
   }
 
   if (loading) return <main className="profile-page"><div className="profile-page-main">Loading profile…</div></main>;
-  if (error && !profile) return <main className="profile-page"><div className="profile-page-main"><h1>Profile unavailable</h1><p>{error}</p><a className="primary-btn" href="/">Back to Trystpilot</a></div></main>;
+  if (error && !profile && !member) return <main className="profile-page"><div className="profile-page-main"><h1>Profile unavailable</h1><p>{error}</p><a className="primary-btn" href="/">Back to Trystpilot</a></div></main>;
   if (!profile && !member) return null;
 
   return (
