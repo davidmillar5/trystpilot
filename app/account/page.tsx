@@ -118,7 +118,6 @@ export default function AccountPage() {
   return <main className="portal-page">
     <header className="portal-header"><Link href="/"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" /></Link><Link href="/">Back to home ↗</Link></header>
     <section className="portal-card portal-wide">
-      <div className="eyebrow dark">MEMBER ACCOUNT</div>
       <div className="eyebrow dark">BUILD YOUR PROFILE</div>
       <h1>Make it<br/><em>your own.</em></h1>
       <p>Add as much or as little as you like. Your name and mobile number are needed for review matching; your bio, interests, social links, picture and gallery are all optional. Your mobile number is never displayed publicly.</p>
@@ -142,7 +141,7 @@ export default function AccountPage() {
       </form>
       <div className="portal-links">
         {slug && <Link href={"/profile/"+slug}>Preview your profile ↗</Link>}
-        <Link href="/account">Skip for now</Link>
+        <Link href="/">Skip for now</Link>
       </div>
     </section>
   </main>;
