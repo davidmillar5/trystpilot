@@ -70,7 +70,7 @@ declare v_user uuid := auth.uid();
 begin
   if v_user is null then raise exception 'Please sign in to update your profile.'; end if;
   if coalesce(array_length(p_interests,1),0) > 20 then raise exception 'Please add no more than 20 interests.'; end if;
-  if exists (select 1 from unnest(coalesce(p_interests,'{}'::text[])) x where char_length(x) > 40) then
+  if exists (select 1 from unnest(coalesce(p_interests,'{}'::text[])) as interests(value) where char_length(value) > 40) then
     raise exception 'Each interest must be 40 characters or fewer.';
   end if;
   if jsonb_typeof(coalesce(p_social_links,'{}'::jsonb)) <> 'object' then
