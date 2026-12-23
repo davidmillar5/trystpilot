@@ -668,3 +668,6 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 .member-account-management[open]>summary{border-bottom:0}
 .member-account-management .member-account-actions{margin-top:0}
 @media(max-width:700px){.member-account-management{min-width:0;width:100%}}
+
+
+.admin-quick-links article{display:flex;flex-direction:column;align-items:flex-start;gap:7px}.admin-quick-links article p{margin:0 0 4px}.admin-quick-links article a{font-weight:700;color:var(--purple);text-decoration:underline;text-underline-offset:3px}.admin-quick-links article a:focus-visible{outline:2px solid var(--purple);outline-offset:3px}
