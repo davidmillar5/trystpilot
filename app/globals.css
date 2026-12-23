@@ -652,3 +652,12 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 .member-empty{padding:24px;background:#faf8fb;border:1px dashed #ded2e3;color:var(--muted);font-size:11px;line-height:1.8}
 @media(max-width:700px){.member-link-grid{grid-template-columns:1fr 1fr}.member-dashboard-nav{gap:10px}}
 @media(max-width:420px){.member-link-grid{grid-template-columns:1fr}.member-tabs{flex-direction:column}.member-tabs button{text-align:left}}
+
+
+/* Admin-only member account management */
+.member-account-actions{display:flex;flex-direction:column;gap:10px;min-width:240px;padding:13px;background:#faf8fb;border:1px solid var(--line)}
+.member-account-actions label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:10px}
+.member-account-actions textarea{width:100%;padding:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:11px;resize:vertical}
+.member-account-actions .admin-actions{justify-content:flex-start}
+.member-account-actions .danger-btn{border-color:#d8a69b;background:#fff8f6;color:#9a4438}
+@media(max-width:700px){.member-account-actions{min-width:0;width:100%}}
