@@ -67,7 +67,7 @@ export default function Home() {
       const location = locationResponse?.ok ? await locationResponse.json() : null;
       const { error } = await supabase.rpc("submit_experience", {
         p_first_name: personFirstName,
-        p_town: personTown,
+        p_town: personTown.trim() || "Location not added",
         p_gender: personGender || null,
         p_latitude: location?.lat ? Number(location.lat) : null,
         p_longitude: location?.lon ? Number(location.lon) : null,
