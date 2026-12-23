@@ -25,12 +25,12 @@ export default function AccountPage() {
         .select("display_name,public_slug,biography").eq("id", user.id).maybeSingle();
       const { data: contact } = await supabase.from("member_profile_private")
         .select("mobile_number").eq("user_id", user.id).maybeSingle();
-      const { data: matchedProfile } = await supabase.from("reviewed_people")
-        .select("public_slug").eq("member_match_id", user.id)
-        .eq("publication_status", "approved").order("created_at", { ascending: true }).limit(1).maybeSingle();
+      const { data: canonicalSlug } = member?.public_slug
+        ? await supabase.rpc("get_member_canonical_profile_slug", { p_member_slug: member.public_slug })
+        : { data: null };
       if (!active) return;
       setDisplayName(member?.display_name || user.user_metadata?.display_name || "");
-      setSlug(matchedProfile?.public_slug || member?.public_slug || "");
+      setSlug(canonicalSlug || member?.public_slug || "");
       setBio(member?.biography || "");
       setMobile(contact?.mobile_number || user.user_metadata?.mobile_number || "");
       setLoading(false);
