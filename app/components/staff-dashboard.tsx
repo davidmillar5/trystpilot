@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "next/link";\nimport type { ReactNode } from "react";
 import { createClient } from "@/lib/supabase/server";
 
 type Review={id:string;category:string;rating:number;headline:string;body:string;status:string;created_at:string;person_id:string};
@@ -26,7 +26,7 @@ export default async function StaffDashboard({role,isAdmin,email,notice}:{role:s
  const pending=reviews.filter(r=>r.status==="pending");
  const openReports=reports.filter(r=>["open","investigating"].includes(r.status));
  const waitingClaims=claims.filter(c=>c.status==="pending");
- const panel=(title:string,description:string,count:number,children:React.ReactNode)=><section className="admin-panel"><div className="admin-panel-heading"><div><h2>{title}</h2><p>{description}</p></div><span className="queue-count">{count} open</span></div>{children}</section>;
+ const panel=(title:string,description:string,count:number,children:ReactNode)=><section className="admin-panel"><div className="admin-panel-heading"><div><h2>{title}</h2><p>{description}</p></div><span className="queue-count">{count} open</span></div>{children}</section>;
  return <main className="admin-page">
   <header className="portal-header"><Link href="/"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot"/></Link><div><span className="admin-label">STAFF WORKSPACE · {role.toUpperCase()}</span><form action="/api/admin/logout" method="post"><button type="submit">Sign out</button></form></div></header>
   <div className="admin-main">
