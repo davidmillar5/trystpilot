@@ -36,7 +36,7 @@ export default function MemberDashboard() {
   const [rating, setRating] = useState("5");
   const [headline, setHeadline] = useState("");
   const [body, setBody] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);\n  const [amendmentTarget, setAmendmentTarget] = useState<Review | null>(null);\n  const [amendmentType, setAmendmentType] = useState<"correction" | "removal">("correction");\n  const [amendmentExplanation, setAmendmentExplanation] = useState("");\n  const [proposedCategory, setProposedCategory] = useState("");\n  const [proposedRating, setProposedRating] = useState("");\n  const [proposedHeadline, setProposedHeadline] = useState("");\n  const [proposedBody, setProposedBody] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -87,17 +87,37 @@ export default function MemberDashboard() {
     setBusy(false);
   }
 
-  async function requestAmendment(review: Review) {
-    const explanation = window.prompt("Tell our moderation team what needs correcting or removing. This request will be reviewed before any published review is changed.");
-    if (!explanation?.trim()) return;
+  function requestAmendment(review: Review) {
+    setAmendmentTarget(review);
+    setAmendmentType("correction");
+    setAmendmentExplanation("");
+    setProposedCategory(review.category);
+    setProposedRating(String(review.rating));
+    setProposedHeadline(review.headline);
+    setProposedBody(review.body);
+  }
+
+  async function submitAmendment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!amendmentTarget) return;
     setBusy(true); setNotice("");
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { router.replace("/account/login"); return; }
-    const { error } = await supabase.from("reports").insert({
-      reporter_id: user.id, review_id: review.id, person_id: review.person_id,
-      reason: "Author amendment request", details: explanation.trim()
+    if (!user) { router.replace("/account/login"); setBusy(false); return; }
+    const { error } = await supabase.from("review_amendment_requests").insert({
+      review_id: amendmentTarget.id,
+      author_id: user.id,
+      request_type: amendmentType,
+      explanation: amendmentExplanation.trim(),
+      proposed_category: amendmentType === "correction" ? proposedCategory : null,
+      proposed_rating: amendmentType === "correction" ? Number(proposedRating) : null,
+      proposed_headline: amendmentType === "correction" ? proposedHeadline.trim() : null,
+      proposed_body: amendmentType === "correction" ? proposedBody.trim() : null
     });
-    setNotice(error ? error.message : "Your amendment request has been sent to the moderation team.");
+    if (error) setNotice(error.message);
+    else {
+      setAmendmentTarget(null);
+      setNotice("Your request has been recorded for moderation. The published version remains unchanged until a moderator reviews it.");
+    }
     setBusy(false);
   }
 
@@ -149,7 +169,7 @@ export default function MemberDashboard() {
             <h3>{review.headline}</h3><p>{review.body}</p><small>Submitted {dateLabel(review.created_at)}</small>
             <div className="member-review-actions">
               {review.status === "pending" && <button type="button" className="text-btn" onClick={() => startEdit(review)}>Edit pending review ↗</button>}
-              {review.status === "approved" && <button type="button" className="text-btn" disabled={busy} onClick={() => void requestAmendment(review)}>Request a correction or removal ↗</button>}
+              {review.status === "approved" && <button type="button" className="text-btn" disabled={busy} onClick={() => requestAmendment(review)}>Request a correction or removal ↗</button>}
               {review.status === "rejected" && <span className="portal-note">This review wasn't approved. Contact support if you need help.</span>}
             </div>
           </article>)}</div> : <p className="member-empty">You haven't submitted any reviews yet. When you do, you'll be able to track them here.</p>
@@ -162,6 +182,25 @@ export default function MemberDashboard() {
       </section>
       <p className="sample-note">Reviews you've written never contribute to your own received rating. Published reviews remain subject to Trystpilot's moderation and correction process.</p>
     </div>
+    {amendmentTarget && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setAmendmentTarget(null); }}>
+      <section className="modal" role="dialog" aria-modal="true" aria-labelledby="amendment-title">
+        <button className="modal-close" type="button" onClick={() => setAmendmentTarget(null)} aria-label="Close">×</button>
+        <div className="eyebrow dark">PUBLISHED REVIEW</div><h2 id="amendment-title">Request a<br/><em>change.</em></h2>
+        <p>Your published review will not change automatically. A moderator will review your request, and the original published version will be retained in the amendment history.</p>
+        <form onSubmit={submitAmendment}>
+          <label>What do you need? <select value={amendmentType} onChange={event => setAmendmentType(event.target.value as "correction" | "removal")}><option value="correction">Correct or update this review</option><option value="removal">Request removal of this review</option></select></label>
+          <label>Explain your request <textarea rows={3} required minLength={10} maxLength={2000} value={amendmentExplanation} onChange={event => setAmendmentExplanation(event.target.value)} placeholder="Explain what needs changing and why."/></label>
+          {amendmentType === "correction" && <>
+            <p className="sample-note">Suggested corrected wording (edit any fields that need changing).</p>
+            <label>Category <select value={proposedCategory} onChange={event => setProposedCategory(event.target.value)}><option>Dating</option><option>Relationships</option><option>Casual &amp; Hookups</option></select></label>
+            <label>Rating <select value={proposedRating} onChange={event => setProposedRating(event.target.value)}>{[5,4,3,2,1].map(value => <option key={value} value={value}>{value} / 5</option>)}</select></label>
+            <label>Headline <input value={proposedHeadline} onChange={event => setProposedHeadline(event.target.value)} required minLength={5} maxLength={120}/></label>
+            <label>Review text <textarea rows={5} value={proposedBody} onChange={event => setProposedBody(event.target.value)} required minLength={20} maxLength={3000}/></label>
+          </>}
+          <button className="primary-btn full" type="submit" disabled={busy}>{busy ? "Sending request…" : "Send to moderation"} ↗</button>
+        </form>
+      </section>
+    </div>}
     {editing && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setEditing(null); }}>
       <section className="modal" role="dialog" aria-modal="true" aria-labelledby="edit-member-review-title">
         <button className="modal-close" type="button" onClick={() => setEditing(null)} aria-label="Close">×</button>
