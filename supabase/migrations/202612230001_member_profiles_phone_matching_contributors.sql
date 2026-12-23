@@ -144,6 +144,9 @@ begin
     raise exception 'Please complete your member profile, including your mobile number, before leaving a review.';
   end if;
   if char_length(v_mobile) not between 10 and 15 then raise exception 'Enter the mobile number of the person you are reviewing.'; end if;
+  if exists (select 1 from public.member_profile_private where user_id = v_user and mobile_normalised = v_mobile) then
+    raise exception 'You cannot review yourself.';
+  end if;
   if p_first_name is null or char_length(trim(p_first_name)) not between 1 and 40 then raise exception 'Enter a first name (1–40 characters).'; end if;
   if p_town is null or char_length(trim(p_town)) not between 1 and 80 then raise exception 'Enter a town or city (1–80 characters).'; end if;
   if p_category not in ('Dating','Relationships','Casual & Hookups') then raise exception 'Choose a valid experience category.'; end if;
