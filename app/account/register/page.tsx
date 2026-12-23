@@ -29,7 +29,7 @@ export default function RegisterPage(){
         options: { data: { display_name: displayName, mobile_number: mobile.trim() }, emailRedirectTo: window.location.origin + "/auth/callback?next=/account/confirmed" }
       });
       if(error) throw error;
-      if(data.session){ router.push("/"); router.refresh(); }
+      if(data.session){ router.push("/account"); router.refresh(); }
       else {
         setSuccess(true);
         setMessage("Your account request has been received. We've sent a confirmation email to the address you entered. Please check your inbox. If it isn't there within a few minutes, check your Spam or Junk folder and look for an email from Supabase / Trystpilot. You must click the confirmation link before you can sign in.");
