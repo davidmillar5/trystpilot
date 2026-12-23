@@ -661,3 +661,10 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 .member-account-actions .admin-actions{justify-content:flex-start}
 .member-account-actions .danger-btn{border-color:#d8a69b;background:#fff8f6;color:#9a4438}
 @media(max-width:700px){.member-account-actions{min-width:0;width:100%}}
+
+
+.member-account-management{min-width:240px}
+.member-account-management>summary{cursor:pointer;font-size:10px;font-weight:700;color:var(--purple);padding:10px 12px;border:1px solid var(--line);background:#faf8fb;list-style-position:inside}
+.member-account-management[open]>summary{border-bottom:0}
+.member-account-management .member-account-actions{margin-top:0}
+@media(max-width:700px){.member-account-management{min-width:0;width:100%}}
