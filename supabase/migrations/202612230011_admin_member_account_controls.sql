@@ -39,7 +39,7 @@ drop policy if exists "Admins can delete member account storage" on storage.obje
 create policy "Admins can delete member account storage"
   on storage.objects for delete to authenticated
   using (
-    bucket_id in ('member-avatars','member-profile-gallery')
+    bucket_id in ('member-avatars','member-profile-gallery','claimed-profile-photos')
     and exists (
       select 1 from public.admin_roles ar
       where ar.user_id = auth.uid() and ar.role = 'admin'
@@ -204,8 +204,34 @@ begin
     ) values (
       p_user_id,v_target_email,v_display_name,'deleted',trim(p_reason),v_actor,v_actor_email
     );
-    -- Auth-user deletion cascades private profile data and member galleries.
-    -- Public reviews and their amendment history are retained with author IDs nulled.
+    -- Preserve published review content, but remove the deleted member's public reviewer identity.
+    update public.reviews
+      set author_id = null,
+          reviewer_display_name = null,
+          reviewer_is_anonymous = true,
+          reviewer_profile_slug = null
+      where author_id = p_user_id;
+
+    -- Remove member-supplied details from any public profile they owned or were matched to.
+    delete from public.reviewed_person_gallery
+      where person_id in (
+        select rp.id from public.reviewed_people rp
+        where rp.member_match_id = p_user_id or rp.claimed_by = p_user_id
+      );
+    update public.reviewed_people
+      set member_match_id = null,
+          claimed_by = null,
+          claim_status = 'unclaimed',
+          biography = null,
+          interests = '{}',
+          social_links = '{}'::jsonb,
+          avatar_path = null,
+          display_age = null,
+          profile_updated_at = now()
+      where member_match_id = p_user_id or claimed_by = p_user_id;
+
+    -- Auth-user deletion cascades private account data and member galleries.
+    -- Reviews and amendment records remain, with their author links anonymised.
     delete from auth.users where id = p_user_id;
     return;
   end if;
