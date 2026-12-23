@@ -19,7 +19,7 @@ export default function RegisterPage(){
   async function submit(e:FormEvent<HTMLFormElement>){
     e.preventDefault(); setMessage(""); setSuccess(false);
     if(password !== confirm){ setMessage("Your passwords do not match."); return; }
-    if(mobile.replace(/\\D/g, "").length < 10){ setMessage("Please enter a valid mobile number."); return; }
+    if(mobile.replace(/\D/g, "").length < 10){ setMessage("Please enter a valid mobile number."); return; }
     if(!accepted){ setMessage("Please agree to the community standards before registering."); return; }
     setBusy(true);
     try {
