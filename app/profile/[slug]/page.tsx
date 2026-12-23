@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
 type Profile = {
@@ -25,6 +26,7 @@ type Review = {
   created_at: string;
   reviewer_display_name: string | null;
   reviewer_is_anonymous: boolean;
+  reviewer_profile_slug: string | null;
 };
 
 function StarRating({ score }: { score: number }) { return <span className="rating-stars" role="img" aria-label={`${score} out of 5 stars`}>{[1,2,3,4,5].map((star) => <span className={star <= Math.round(score) ? "filled" : "empty"} key={star}>{star <= Math.round(score) ? "★" : "☆"}</span>)}</span>; }
@@ -63,7 +65,7 @@ export default function PublicProfilePage() {
       }
       const { data: published, error: reviewError } = await supabase
         .from("reviews")
-        .select("id,category,rating,headline,body,created_at,reviewer_display_name,reviewer_is_anonymous")
+        .select("id,category,rating,headline,body,created_at,reviewer_display_name,reviewer_is_anonymous,reviewer_profile_slug")
         .eq("person_id", person.id)
         .eq("status", "approved")
         .order("created_at", { ascending: false });
@@ -160,7 +162,7 @@ export default function PublicProfilePage() {
               <div className="review-item-top"><span>{review.category === "Casual & Hookups" ? "Casual Connections" : review.category}</span><span>{review.rating}/5 <StarRating score={review.rating} /> <span className={`rating-flag ${flagTone(review.rating)}`} role="img" aria-label={flagLabel(review.rating)} title={flagLabel(review.rating)}>⚑︎</span> · {new Date(review.created_at).toLocaleDateString("en-GB")}</span></div>
               <h3>{review.headline}</h3>
               <p>{review.body}</p>
-              <small>{review.reviewer_is_anonymous || !review.reviewer_display_name ? "Anonymous reviewer" : review.reviewer_display_name}</small>
+              <small>{review.reviewer_is_anonymous || !review.reviewer_display_name ? "Anonymous reviewer" : review.reviewer_profile_slug ? <Link href={"/member/"+review.reviewer_profile_slug}>{review.reviewer_display_name}</Link> : review.reviewer_display_name}</small>
             </article>
           )) : <p>No approved reviews are published on this profile yet.</p>}
         </section>
