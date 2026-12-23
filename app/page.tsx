@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 const categories = ["All experiences", "Dating", "Relationships", "Casual & Hookups"];
@@ -16,6 +16,16 @@ const examples = [
 ];
 
 export default function Home() {
+  const [isSignedIn, setIsSignedIn] = useState(false);
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getSession().then(({ data }) => setIsSignedIn(!!data.session));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsSignedIn(!!session);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
   const [category, setCategory] = useState("All experiences");
   const [query, setQuery] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -121,7 +131,7 @@ export default function Home() {
       <header className="topbar">
         <a className="brand" href="#"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" className="brand-logo" /></a>
         <nav><a href="#reviews">Explore</a><a href="#profiles">Claim a profile</a><a href="#standards">Our standards</a><a href="/help">Help &amp; FAQ</a></nav>
-        <div className="header-actions"><a className="header-register" href="/account/register">Create account</a><a className="header-signin" href="/account/login">Sign in</a></div>
+        <div className="header-actions">{isSignedIn ? <a className="header-signin" href="/account/claimed-profile">My account</a> : <><a className="header-register" href="/account/register">Create account</a><a className="header-signin" href="/account/login">Sign in</a></>}</div>
       </header>
 
       <section className="hero">
