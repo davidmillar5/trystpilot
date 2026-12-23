@@ -50,6 +50,7 @@ begin
   join public.reviewed_person_private rpp on rpp.person_id = rp.id
   where public.normalise_mobile(rpp.mobile_number) = v_mobile
     and rp.publication_status = 'approved'
+    and (rp.claimed_by is null or rp.claimed_by = v_user)
     and (rp.member_match_id is null or rp.member_match_id = v_user)
   order by rp.created_at asc
   limit 1;
