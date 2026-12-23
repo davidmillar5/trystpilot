@@ -143,7 +143,7 @@ begin
   if p_user_id is null or p_user_id = v_actor then
     raise exception 'You cannot suspend or delete your own administrator account here.';
   end if;
-  if p_action not in ('suspend','reinstate','delete') then
+  if p_action is null or p_action not in ('suspend','reinstate','delete') then
     raise exception 'Choose a valid account action.';
   end if;
   if p_reason is null or char_length(trim(p_reason)) not between 10 and 1000 then
