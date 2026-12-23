@@ -24,7 +24,7 @@ export default function RegisterPage(){
       const supabase = createClient();
       const { data, error } = await supabase.auth.signUp({
         email, password,
-        options: { data: { display_name: displayName }, emailRedirectTo: window.location.origin + "/auth/callback?next=/account/login" }
+        options: { data: { display_name: displayName }, emailRedirectTo: window.location.origin + "/auth/callback?next=/account/confirmed" }
       });
       if(error) throw error;
       if(data.session){ router.push("/"); router.refresh(); }
