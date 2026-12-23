@@ -73,7 +73,7 @@ export default function AccountPage() {
       </form>
       <div className="portal-links">
         {slug && <Link href={"/profile/"+slug}>Your profile ↗</Link>}
-        <Link href="/account/profile">Edit your profile ↗</Link>
+        <Link href="/account/profile">Profile picture ↗</Link>
       </div>
     </section>
   </main>;
