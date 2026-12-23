@@ -47,7 +47,7 @@ export default function AccountPage() {
       });
       if (error) throw error;
       setSlug(data);
-      setMessage("Your member profile has been saved. Your mobile number remains private.");
+      setMessage("Your profile has been saved. Your mobile number remains private.");
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "We couldn't save your profile. Please try again.");
     } finally { setBusy(false); }
@@ -68,7 +68,7 @@ export default function AccountPage() {
         {message && <p className="portal-note" role="status">{message}</p>}
         <button className="primary-btn full" type="submit" disabled={busy}>{busy ? "Saving…" : slug ? "Update profile" : "Create my profile"} ↗</button>
       </form>
-      {slug && <div className="portal-links"><Link href={"/member/"+slug}>View your public contributor profile ↗</Link></div>}
+      {slug && <div className="portal-links"><Link href={"/profile/"+slug}>View your public profile ↗</Link></div>}
       <div className="portal-links"><Link href="/account/profile">Manage profile picture</Link><Link href="/account/claimed-profile">Manage a claimed review profile</Link></div>
     </section>
   </main>;
