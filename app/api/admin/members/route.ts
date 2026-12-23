@@ -23,7 +23,40 @@ export async function POST(request: NextRequest) {
   }
 
   if (action === "delete") {
-    // Remove public profile media through Supabase Storage before deleting the auth account.
+    // Also collect claimed public profiles owned or matched to this member.
+    const [{ data: matchedPeople, error: matchedError }, { data: claimedPeople, error: claimedError }] = await Promise.all([
+      db.from("reviewed_people").select("id").eq("member_match_id", userId),
+      db.from("reviewed_people").select("id").eq("claimed_by", userId)
+    ]);
+    if (matchedError || claimedError) {
+      return NextResponse.redirect(
+        new URL("/admin?notice=" + encodeURIComponent("Could not inspect linked public profiles before deletion."), request.url),
+        { status: 303 }
+      );
+    }
+    const personIds = Array.from(new Set([...(matchedPeople || []), ...(claimedPeople || [])].map(person => person.id)));
+    if (personIds.length) {
+      const { data: galleryRows, error: galleryError } = await db.from("reviewed_person_gallery")
+        .select("storage_path").in("person_id", personIds);
+      if (galleryError) {
+        return NextResponse.redirect(
+          new URL("/admin?notice=" + encodeURIComponent("Could not inspect linked profile gallery files: " + galleryError.message), request.url),
+          { status: 303 }
+        );
+      }
+      const galleryPaths = (galleryRows || []).map(row => row.storage_path);
+      if (galleryPaths.length) {
+        const { error: removeGalleryError } = await db.storage.from("claimed-profile-photos").remove(galleryPaths);
+        if (removeGalleryError) {
+          return NextResponse.redirect(
+            new URL("/admin?notice=" + encodeURIComponent("Could not remove linked profile gallery files: " + removeGalleryError.message), request.url),
+            { status: 303 }
+          );
+        }
+      }
+    }
+
+    // Remove member-owned profile media through Supabase Storage before deleting the auth account.
     for (const bucket of ["member-avatars", "member-profile-gallery"]) {
       let offset = 0;
       while (true) {
