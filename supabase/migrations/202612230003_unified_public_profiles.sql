@@ -78,7 +78,8 @@ begin
 
   if v_person_id is not null then
     update public.reviewed_people
-      set member_match_id = v_user
+      set member_match_id = v_user,
+          biography = coalesce(trim(p_biography), '')
       where id = v_person_id;
     -- A member can be linked to only one canonical approved review profile.
     update public.reviewed_people
