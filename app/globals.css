@@ -592,3 +592,15 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 .profile-onboarding-subhead{margin:28px 0 12px;padding-top:18px;border-top:1px solid var(--line)}
 .profile-onboarding-subhead h2{font-family:'Playfair Display',serif;font-size:23px;font-weight:500;color:var(--ink);margin:0 0 5px}
 .profile-onboarding-subhead p{font-size:11px;line-height:1.6;color:var(--muted);margin:0}
+
+/* Staff workspace actions and review-report controls */
+.admin-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.admin-actions form{display:inline-flex}
+.admin-actions button{cursor:pointer;border-radius:2px}
+.admin-empty{font-size:12px;color:var(--muted);padding:20px 0;margin:0}
+.staff-role-form{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;align-items:end;margin:24px 0;padding:18px;background:#faf8fb;border:1px solid var(--line)}
+.staff-role-form label{display:flex;flex-direction:column;gap:7px;font-size:10px;color:var(--muted)}
+.staff-role-form input,.staff-role-form select{width:100%;padding:12px;border:1px solid var(--line);background:white;color:var(--ink);font:inherit;font-size:12px}
+.staff-role-form .primary-btn{white-space:nowrap;margin:0}
+.review-report-link{display:inline-block;margin-top:12px;font-size:10px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:700px){.admin-panel{padding:18px}.admin-actions{justify-content:flex-start}.staff-role-form{grid-template-columns:1fr}.staff-role-form .primary-btn{width:100%}}
