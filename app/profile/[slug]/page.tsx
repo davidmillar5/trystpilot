@@ -177,7 +177,7 @@ export default function PublicProfilePage() {
             <label>Headline<input value={headline} onChange={e => setHeadline(e.target.value)} minLength={5} maxLength={120} required /></label>
             <label>Your experience<textarea rows={5} value={body} onChange={e => setBody(e.target.value)} minLength={20} maxLength={3000} required placeholder="Describe only what you personally experienced. Avoid identifying details." /></label>
             <label className="consent"><input type="checkbox" required /> This is my first-hand experience and contains no identifying personal information.</label>
-            {message && <p className="portal-note" role="status">{message} <a href="/account/register">Create account</a> · <a href="/account/login">Sign in</a> · <a href="/account">Complete profile</a></p>}
+            {message && <p className="portal-note" role="status">{message} <a href="/account/register" target="_blank" rel="noreferrer">Create account</a> · <a href="/account/login" target="_blank" rel="noreferrer">Sign in</a> · <a href="/account" target="_blank" rel="noreferrer">Complete profile</a></p>}
             <button className="primary-btn full" type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit for moderation"} ↗</button>
           </form>
         </section>
