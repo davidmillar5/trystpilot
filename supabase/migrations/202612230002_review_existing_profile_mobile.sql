@@ -19,6 +19,9 @@ begin
     raise exception 'Please complete your member profile, including your mobile number, before leaving a review.';
   end if;
   if char_length(v_mobile) not between 10 and 15 then raise exception 'Enter the mobile number of the person you are reviewing.'; end if;
+  if exists (select 1 from public.member_profile_private where user_id = v_user and mobile_normalised = v_mobile) then
+    raise exception 'You cannot review yourself.';
+  end if;
   if not exists (select 1 from public.reviewed_people where id = p_person_id and publication_status = 'approved') then
     raise exception 'This profile is not available for review.';
   end if;
