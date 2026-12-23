@@ -209,7 +209,8 @@ begin
       set author_id = null,
           reviewer_display_name = null,
           reviewer_is_anonymous = true,
-          reviewer_profile_slug = null
+          reviewer_profile_slug = null,
+          reviewer_email_verified_at = null
       where author_id = p_user_id;
 
     -- Remove member-supplied details from any public profile they owned or were matched to.
