@@ -75,9 +75,9 @@ export default function HelpPage() {
       </section>)}
       <div className="help-contact">
         <h2>Still need help?</h2>
-        <p>For a concern about a profile or review, use the reporting form. For privacy questions, consult the Privacy Notice. A dedicated support email will be added once the Trystpilot mailbox is set up.</p>
+        <p>For account, website or general enquiries, use our Contact Us form. If you have lost access to your registered email or mobile, submit an account recovery request. For a concern about a profile or review, use the reporting form.</p>
         <div className="help-actions">
-          <Link className="primary-btn" href="/report" target="_blank" rel="noopener noreferrer">Report a concern ↗</Link>
+          <Link className="primary-btn" href="/contact" target="_blank" rel="noopener noreferrer">Contact us ↗</Link><Link href="/account-recovery" target="_blank" rel="noopener noreferrer">Account recovery ↗</Link><Link href="/report" target="_blank" rel="noopener noreferrer">Report a concern ↗</Link>
           <Link href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Notice ↗</Link>
         </div>
       </div>
