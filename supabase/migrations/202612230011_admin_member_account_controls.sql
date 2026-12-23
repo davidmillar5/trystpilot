@@ -34,6 +34,18 @@ create index if not exists member_account_action_log_created_idx
   on public.member_account_action_log(created_at desc);
 alter table public.member_account_action_log enable row level security;
 
+-- Account deletion removes profile media through the Storage API, not direct SQL.
+drop policy if exists "Admins can delete member account storage" on storage.objects;
+create policy "Admins can delete member account storage"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id in ('member-avatars','member-profile-gallery')
+    and exists (
+      select 1 from public.admin_roles ar
+      where ar.user_id = auth.uid() and ar.role = 'admin'
+    )
+  );
+
 drop policy if exists "Admins can read member account action history" on public.member_account_action_log;
 create policy "Admins can read member account action history"
   on public.member_account_action_log for select to authenticated
