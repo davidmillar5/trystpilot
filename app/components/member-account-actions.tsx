@@ -21,7 +21,9 @@ export default function MemberAccountActions({
   }
 
   return (
-    <form className="member-account-actions" action="/api/admin/members" method="post" onSubmit={confirmAction}>
+    <details className="member-account-management">
+      <summary>Manage account</summary>
+      <form className="member-account-actions" action="/api/admin/members" method="post" onSubmit={confirmAction}>
       <input type="hidden" name="user_id" value={userId} />
       <label>
         Reason (required for the audit record)
@@ -33,6 +35,7 @@ export default function MemberAccountActions({
           : <button type="submit" name="action" value="reinstate">Reinstate account</button>}
         <button className="danger-btn" type="submit" name="action" value="delete">Permanently delete</button>
       </div>
-    </form>
+      </form>
+    </details>
   );
 }
