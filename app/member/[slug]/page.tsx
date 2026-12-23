@@ -12,6 +12,7 @@ export default function MemberPublicPage() {
   const params = useParams<{slug:string}>();
   const [member,setMember] = useState<Member|null>(null);
   const [reviews,setReviews] = useState<Contribution[]>([]);
+  const [receivedProfile,setReceivedProfile] = useState<{public_slug:string;public_first_name:string;town:string}|null>(null);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
   useEffect(()=>{
@@ -21,11 +22,12 @@ export default function MemberPublicPage() {
       const {data,error:profileError}=await supabase.rpc("get_member_public_profile",{p_slug:params.slug});
       const found=Array.isArray(data)?data[0]:data;
       if(profileError||!found){if(active){setError("We couldn't find that member profile.");setLoading(false);}return;}
+      const {data:linkedProfile}=await supabase.from("reviewed_people").select("public_slug,public_first_name,town").eq("claimed_by",found.user_id).eq("publication_status","approved").maybeSingle();
       const {data:items,error:reviewError}=await supabase.from("reviews")
         .select("id,category,rating,headline,body,created_at,reviewed_people(public_first_name,town,public_slug)")
         .eq("author_id",found.user_id).eq("status","approved").order("created_at",{ascending:false});
       if(!active)return;
-      setMember(found as Member);setReviews((items||[]) as unknown as Contribution[]);
+      setMember(found as Member);setReceivedProfile(linkedProfile||null);setReviews((items||[]) as unknown as Contribution[]);
       if(reviewError)setError("The profile loaded, but some contributions couldn't be retrieved.");
       setLoading(false);
     }
@@ -43,6 +45,7 @@ export default function MemberPublicPage() {
         {member.biography&&<p>{member.biography}</p>}
         <div className="profile-page-stats"><div><strong>{member.contribution_count}</strong><span>Approved contributions</span></div><div><strong>{member.contributor_badge||"New member"}</strong><span>Contributor status</span></div></div>
       </section>
+      <section className="profile-review-list"><h2>Reviews received</h2>{receivedProfile?<p>View the approved feedback and overall rating on <Link href={"/profile/"+receivedProfile.public_slug}>{receivedProfile.public_first_name}’s profile · {receivedProfile.town} ↗</Link>.</p>:<p>No review profile has been matched to this member yet.</p>}</section>
       <section className="profile-review-list"><h2>Reviews given</h2><p>These are approved reviews this member has written about other people. They do not contribute to this member’s own rating.</p>
         {reviews.length?reviews.map(item=><article className="profile-review-item" key={item.id}><div className="review-item-top"><span>{item.category}</span><span>{item.rating}/5 · {new Date(item.created_at).toLocaleDateString("en-GB")}</span></div><h3>{item.headline}</h3><p>{item.body}</p>{item.reviewed_people&&<small>Review about <Link href={"/profile/"+item.reviewed_people.public_slug}>{item.reviewed_people.public_first_name} · {item.reviewed_people.town}</Link></small>}</article>):<p>No approved contributions yet.</p>}
       </section>
