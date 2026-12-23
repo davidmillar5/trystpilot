@@ -16,7 +16,6 @@ type Profile = {
   avatar_path: string | null;
   social_links: Record<string, string> | null;
   claim_status: string;
-  member_match_id?: string | null;
 };
 type Member = { user_id: string; display_name: string; biography: string; avatar_path: string | null; contribution_count: number; contributor_badge: string | null };
 type Contribution = { id: string; category: string; rating: number; headline: string; body: string; created_at: string; reviewed_people?: { public_first_name: string; town: string; public_slug: string } | null };
@@ -61,7 +60,7 @@ export default function PublicProfilePage() {
       const supabase = createClient();
       const { data: person, error: personError } = await supabase
         .from("reviewed_people")
-        .select("id,public_first_name,town,public_slug,display_age,biography,interests,avatar_path,social_links,claim_status,member_match_id")
+        .select("id,public_first_name,town,public_slug,display_age,biography,interests,avatar_path,social_links,claim_status")
         .eq("public_slug", slug)
         .eq("publication_status", "approved")
         .maybeSingle();
@@ -79,15 +78,13 @@ export default function PublicProfilePage() {
           return;
         }
         memberData = found as Member;
-        const { data: canonicalPerson } = await supabase.from("reviewed_people")
-          .select("public_slug").eq("member_match_id", memberData.user_id)
-          .eq("publication_status", "approved").order("created_at", { ascending: true }).limit(1).maybeSingle();
-        if (canonicalPerson?.public_slug && canonicalPerson.public_slug !== slug) {
-          router.replace("/profile/" + canonicalPerson.public_slug);
+        const { data: canonicalSlug } = await supabase.rpc("get_member_canonical_profile_slug", { p_member_slug: slug });
+        if (canonicalSlug && canonicalSlug !== slug) {
+          router.replace("/profile/" + canonicalSlug);
           return;
         }
-      } else if (linkedPerson.member_match_id) {
-        const { data: memberResult } = await supabase.rpc("get_member_public_profile_by_user", { p_user_id: linkedPerson.member_match_id });
+      } else if (linkedPerson) {
+        const { data: memberResult } = await supabase.rpc("get_member_public_profile_for_person", { p_person_id: linkedPerson.id });
         const found = Array.isArray(memberResult) ? memberResult[0] : memberResult;
         if (found) memberData = found as Member;
       }
@@ -175,7 +172,7 @@ export default function PublicProfilePage() {
             {member?.contributor_badge && <span className="claimed-pill">✦ {member.contributor_badge}</span>}
             {!member && profile?.claim_status === "claimed" && <span className="claimed-pill">✓ Claimed profile</span>}
           </div>
-          {(profile?.biography || member?.biography) && <p>{profile?.biography || member?.biography}</p>}
+          {(member?.biography || profile?.biography) && <p>{member?.biography || profile?.biography}</p>}
           {!!profile?.interests?.length && <p><strong>Interests:</strong> {profile.interests.join(" · ")}</p>}
           {member && <p className="portal-note">{member.contribution_count} approved reviews given{member.contributor_badge ? " · " + member.contributor_badge : " · New contributor"}</p>}
           <div className="profile-page-stats">
