@@ -53,6 +53,11 @@ export default function PublicProfilePage() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [reportingReviewId, setReportingReviewId] = useState<string | null>(null);
+  const [reportReason, setReportReason] = useState("False or misleading information");
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportMessage, setReportMessage] = useState("");
+  const [reportBusy, setReportBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -144,7 +149,7 @@ export default function PublicProfilePage() {
     } catch { /* The visitor may dismiss the share sheet. */ }
   }
 
-  async function submitReview(event: FormEvent<HTMLFormElement>) {
+  async function submitReport(event: FormEvent<HTMLFormElement>) {\n    event.preventDefault();\n    if (!reportingReviewId || !profile) return;\n    setReportBusy(true); setReportMessage("");\n    try {\n      const supabase = createClient();\n      const { data: { user } } = await supabase.auth.getUser();\n      if (!user) { setReportMessage("Please sign in to report a review. You can create a free account if you do not already have one."); return; }\n      const { error: reportError } = await supabase.from("reports").insert({ reporter_id: user.id, review_id: reportingReviewId, person_id: profile.id, reason: reportReason, details: reportDetails.trim() || null });\n      if (reportError) throw reportError;\n      setReportMessage("Thank you. Your report has been sent to the moderation team. The review will remain visible unless a moderator decides action is needed.");\n      setReportDetails("");\n    } catch (err) { setReportMessage(err instanceof Error ? err.message : "We couldn’t submit your report. Please try again."); }\n    finally { setReportBusy(false); }\n  }\n\n  async function submitReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setMessage("");
     try {
@@ -251,7 +256,7 @@ export default function PublicProfilePage() {
               <div className="review-item-top"><span>{review.category === "Casual & Hookups" ? "Casual Connections" : review.category}</span><span>{review.rating}/5 <StarRating score={review.rating} /> <span className={`rating-flag ${flagTone(review.rating)}`} role="img" aria-label={flagLabel(review.rating)} title={flagLabel(review.rating)}>⚑︎</span> · {new Date(review.created_at).toLocaleDateString("en-GB")}</span></div>
               <h3>{review.headline}</h3>
               <p>{review.body}</p>
-              <small>{review.reviewer_is_anonymous || !review.reviewer_display_name ? "Anonymous reviewer" : review.reviewer_profile_slug ? <Link href={"/profile/"+review.reviewer_profile_slug}>{review.reviewer_display_name}</Link> : review.reviewer_display_name}</small>
+              <small>{review.reviewer_is_anonymous || !review.reviewer_display_name ? "Anonymous reviewer" : review.reviewer_profile_slug ? <Link href={"/profile/"+review.reviewer_profile_slug}>{review.reviewer_display_name}</Link> : review.reviewer_display_name}</small>\n              <button type="button" className="text-btn review-report-link" onClick={() => { setReportingReviewId(review.id); setReportReason("False or misleading information"); setReportDetails(""); setReportMessage(""); }}>Report review</button>
             </article>
           )) : <p>No approved reviews are published on this profile yet.</p>}
         </section>
@@ -268,6 +273,19 @@ export default function PublicProfilePage() {
         </section>}
         <p className="sample-note">Reviews reflect individual experiences and are published only after moderation. Email addresses, phone numbers and dates of birth are not displayed.</p>
       </div>
+      {reportingReviewId && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setReportingReviewId(null); }}>
+        <section className="modal" role="dialog" aria-modal="true" aria-labelledby="report-review-title">
+          <button className="modal-close" onClick={() => setReportingReviewId(null)} aria-label="Close">×</button>
+          <div className="eyebrow dark">COMMUNITY SAFETY</div><h2 id="report-review-title">Report this<br/><em>review.</em></h2>
+          <p>Tell our moderation team what concerns you. Reporting does not automatically remove a review; it will be assessed against our policies.</p>
+          <form onSubmit={submitReport}>
+            <label>Reason for reporting<select value={reportReason} onChange={e => setReportReason(e.target.value)}><option>False or misleading information</option><option>Harassment, bullying or threats</option><option>Personal or identifying information</option><option>Fake or malicious review</option><option>Intimate or highly sensitive information</option><option>Potentially unlawful or defamatory content</option><option>Other community standards concern</option></select></label>
+            <label>Additional details (optional)<textarea rows={4} value={reportDetails} onChange={e => setReportDetails(e.target.value)} maxLength={2000} placeholder="Explain what concerns you. Please keep it factual and avoid including unnecessary personal information." /></label>
+            {reportMessage && <p className="portal-note" role="status">{reportMessage} {reportMessage.startsWith("Please sign in") && <><Link href="/account/login">Sign in</Link> · <Link href="/account/register">Create an account</Link></>}</p>}
+            <button className="primary-btn full" type="submit" disabled={reportBusy}>{reportBusy ? "Sending report…" : "Submit report"} ↗</button>
+          </form>
+        </section>
+      </div>}
       {showReview && (profile || member) && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowReview(false); }}>
         <section className="modal" role="dialog" aria-modal="true" aria-labelledby="review-title">
           <button className="modal-close" onClick={() => setShowReview(false)} aria-label="Close">×</button>
