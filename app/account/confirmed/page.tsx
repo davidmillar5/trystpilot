@@ -13,7 +13,7 @@ export default function EmailConfirmedPage() {
         <div className="eyebrow dark">EMAIL CONFIRMED</div>
         <h1>Thank you for<br /><em>confirming.</em></h1>
         <p>Your email address has been successfully confirmed. Your Trystpilot account is ready.</p>
-        <Link className="primary-btn full" href="/account/login" style={{ display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", marginTop: 26 }}>
+        <Link className="primary-btn full" href="/account/login?next=/account" style={{ display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", marginTop: 26 }}>
           Sign in
         </Link>
         <p className="portal-note">Welcome to Trystpilot.</p>
