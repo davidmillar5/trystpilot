@@ -30,6 +30,7 @@ type Review = {
   reviewer_is_anonymous: boolean;
   reviewer_profile_slug: string | null;
 };
+type GalleryPhoto = { id: string; storage_path: string; created_at: string };
 
 function StarRating({ score }: { score: number }) { return <span className="rating-stars" role="img" aria-label={`${score} out of 5 stars`}>{[1,2,3,4,5].map((star) => <span className={star <= Math.round(score) ? "filled" : "empty"} key={star}>{star <= Math.round(score) ? "★" : "☆"}</span>)}</span>; }
 
@@ -41,6 +42,7 @@ export default function PublicProfilePage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [member, setMember] = useState<Member | null>(null);
   const [contributions, setContributions] = useState<Contribution[]>([]);
+  const [gallery, setGallery] = useState<GalleryPhoto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showReview, setShowReview] = useState(false);
@@ -96,13 +98,17 @@ export default function PublicProfilePage() {
           ? supabase.rpc("get_member_contributions_for_person", { p_person_id: linkedPerson.id })
           : supabase.rpc("get_member_contributions_by_slug", { p_member_slug: slug })
         : Promise.resolve({ data: [], error: null });
-      const [{ data: published, error: reviewError }, { data: authored, error: authoredError }] = await Promise.all([publishedRequest, authoredRequest]);
+      const galleryRequest = linkedPerson
+        ? supabase.from("reviewed_person_gallery").select("id,storage_path,created_at").eq("person_id", linkedPerson.id).eq("moderation_status", "approved").order("created_at", { ascending: false })
+        : Promise.resolve({ data: [], error: null });
+      const [{ data: published, error: reviewError }, { data: authored, error: authoredError }, { data: galleryItems, error: galleryError }] = await Promise.all([publishedRequest, authoredRequest, galleryRequest]);
       if (!active) return;
       setProfile(linkedPerson as Profile | null);
       setMember(memberData);
       setReviews((published || []) as Review[]);
       setContributions((authored || []) as unknown as Contribution[]);
-      if (reviewError || authoredError) setError("The profile loaded, but some reviews could not be retrieved.");
+      setGallery((galleryItems || []) as GalleryPhoto[]);
+      if (reviewError || authoredError || galleryError) setError("The profile loaded, but some profile content could not be retrieved.");
       setLoading(false);
     }
     load();
@@ -120,6 +126,8 @@ export default function PublicProfilePage() {
       ? createClient().storage.from("claimed-profile-photos").getPublicUrl(profile.avatar_path).data.publicUrl
       : null;
   const publicName = member?.display_name || profile?.public_first_name || "Trystpilot member";
+  const socialLinks = profile?.social_links || {};
+  const socialPlatforms = ["Instagram", "Facebook", "TikTok", "Snapchat", "X", "Website"];
 
   async function share() {
     try {
@@ -174,8 +182,6 @@ export default function PublicProfilePage() {
             {member?.contributor_badge && <span className="claimed-pill">✦ {member.contributor_badge}</span>}
             {!member && profile?.claim_status === "claimed" && <span className="claimed-pill">✓ Claimed profile</span>}
           </div>
-          {(member?.biography || profile?.biography) && <p>{member?.biography || profile?.biography}</p>}
-          {!!profile?.interests?.length && <p><strong>Interests:</strong> {profile.interests.join(" · ")}</p>}
           {member && <p className="portal-note">{member.contribution_count} approved reviews given{member.contributor_badge ? " · " + member.contributor_badge : " · New contributor"}</p>}
           <div className="profile-page-stats">
             <div><strong>{average}{average !== "—" ? "/5 " : ""}{averageValue !== null && <><StarRating score={averageValue} /><span className={`rating-flag ${flagTone(averageValue)}`} role="img" aria-label={flagLabel(averageValue)} title={flagLabel(averageValue)}>⚑︎</span></>}</strong><span>Average rating</span></div>
@@ -187,7 +193,47 @@ export default function PublicProfilePage() {
             <button className="text-btn" onClick={share}>{copied ? "Link copied ✓" : "Share profile ↗"}</button>
             <a className="text-btn" href={`https://wa.me/?text=${encodeURIComponent("View this Trystpilot profile: " + shareUrl)}`} target="_blank" rel="noreferrer">WhatsApp ↗</a>
           </div>
-          {profile?.social_links && Object.entries(profile.social_links).filter(([, value]) => typeof value === "string" && value.startsWith("https://")).map(([label, url]) => <p key={label}><a href={url} target="_blank" rel="noreferrer">{label} ↗</a></p>)}
+        </section>
+
+        <section className="profile-detail-grid" aria-label="Profile details">
+          <article className="profile-detail-card profile-about-card">
+            <div className="profile-detail-kicker">GET TO KNOW ME</div>
+            <h2>About me</h2>
+            <p>{member?.biography || profile?.biography || "This member hasn’t added a bio yet."}</p>
+          </article>
+          <article className="profile-detail-card">
+            <div className="profile-detail-kicker">A LITTLE MORE</div>
+            <h2>Interests &amp; hobbies</h2>
+            <p>{profile?.interests?.length ? profile.interests.join(" · ") : "No interests or hobbies added yet."}</p>
+          </article>
+          <article className="profile-detail-card profile-social-card">
+            <div className="profile-detail-kicker">FIND ME ELSEWHERE</div>
+            <h2>Social links</h2>
+            <div className="profile-social-grid">
+              {socialPlatforms.map(platform => {
+                const url = socialLinks[platform];
+                return <div className="profile-social-tile" key={platform}>
+                  <span>{platform}</span>
+                  {typeof url === "string" && /^https:\/\//i.test(url)
+                    ? <a href={url} target="_blank" rel="noreferrer">Visit ↗</a>
+                    : <small>Not added yet</small>}
+                </div>;
+              })}
+            </div>
+          </article>
+        </section>
+
+        <section className="profile-gallery-section">
+          <div className="profile-gallery-heading">
+            <div><div className="profile-detail-kicker">A FEW MOMENTS</div><h2>Photo gallery</h2></div>
+            <span>{gallery.length} {gallery.length === 1 ? "photo" : "photos"}</span>
+          </div>
+          {gallery.length ? <div className="profile-gallery-grid">
+            {gallery.map(photo => {
+              const imageUrl = createClient().storage.from("claimed-profile-photos").getPublicUrl(photo.storage_path).data.publicUrl;
+              return <a href={imageUrl} target="_blank" rel="noreferrer" key={photo.id}><img src={imageUrl} alt={publicName + " gallery photo"} loading="lazy" /></a>;
+            })}
+          </div> : <div className="profile-gallery-empty"><span aria-hidden="true">＋</span><p>No photos added to the gallery yet.</p></div>}
         </section>
 
         <section className="profile-review-list">
