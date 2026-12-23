@@ -40,6 +40,7 @@ export default function PublicProfilePage() {
   const [category, setCategory] = useState("Dating");
   const [rating, setRating] = useState("5");
   const [headline, setHeadline] = useState("");
+  const [targetMobile, setTargetMobile] = useState("");
   const [body, setBody] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -98,18 +99,21 @@ export default function PublicProfilePage() {
     try {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { window.location.href = "/account/login?next=" + encodeURIComponent(window.location.pathname); return; }
+      if (!user) { setMessage("You need a member account to leave a review. Please create an account or sign in; your review draft is still here."); return; }
+      const { data: member } = await supabase.from("member_profiles").select("profile_completed_at").eq("id", user.id).maybeSingle();
+      if (!member?.profile_completed_at) { setMessage("Please complete your member profile before leaving a review. Your review draft is still here."); return; }
       if (!profile) throw new Error("Profile not loaded.");
-      const { error: submitError } = await supabase.rpc("submit_review_for_profile", {
+      const { error: submitError } = await supabase.rpc("submit_review_for_profile_with_mobile", {
         p_person_id: profile.id,
         p_category: category,
         p_rating: Number(rating),
         p_headline: headline,
-        p_body: body
+        p_body: body,
+        p_target_mobile_number: targetMobile.trim()
       });
       if (submitError) throw submitError;
       setMessage("Thank you. Your review has been submitted privately for moderation and will only appear if approved.");
-      setHeadline(""); setBody("");
+      setHeadline(""); setBody(""); setTargetMobile("");
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "We couldn't submit your review. Please try again.");
     } finally { setBusy(false); }
@@ -166,14 +170,14 @@ export default function PublicProfilePage() {
         <section className="modal" role="dialog" aria-modal="true" aria-labelledby="review-title">
           <button className="modal-close" onClick={() => setShowReview(false)} aria-label="Close">×</button>
           <div className="eyebrow dark">SHARE WITH CARE</div><h2 id="review-title">Review<br/><em>{profile.public_first_name}.</em></h2>
-          <p>Sign in to submit your review. Guest reviews with email verification are being prepared separately. All submissions are held for moderation.</p>
+          <p>You must have a Trystpilot member account and complete your member profile before submitting. All submissions are held for moderation.</p>
           <form onSubmit={submitReview}>
-            <label>Category<select value={category} onChange={e => setCategory(e.target.value)}><option>Dating</option><option>Relationships</option><option>Casual &amp; Hookups</option></select></label>
+            <label>Person’s mobile number<input type="tel" value={targetMobile} onChange={e=>setTargetMobile(e.target.value)} required placeholder="Enter the mobile number linked to this profile" /></label><p className="portal-note">This is checked privately against the profile and is never shown publicly.</p><label>Category<select value={category} onChange={e => setCategory(e.target.value)}><option>Dating</option><option>Relationships</option><option>Casual &amp; Hookups</option></select></label>
             <label>Rating<select value={rating} onChange={e => setRating(e.target.value)}><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Mixed</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label>
             <label>Headline<input value={headline} onChange={e => setHeadline(e.target.value)} minLength={5} maxLength={120} required /></label>
             <label>Your experience<textarea rows={5} value={body} onChange={e => setBody(e.target.value)} minLength={20} maxLength={3000} required placeholder="Describe only what you personally experienced. Avoid identifying details." /></label>
             <label className="consent"><input type="checkbox" required /> This is my first-hand experience and contains no identifying personal information.</label>
-            {message && <p className="portal-note" role="status">{message}</p>}
+            {message && <p className="portal-note" role="status">{message} <a href="/account/register">Create account</a> · <a href="/account/login">Sign in</a> · <a href="/account">Complete profile</a></p>}
             <button className="primary-btn full" type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit for moderation"} ↗</button>
           </form>
         </section>
