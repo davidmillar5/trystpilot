@@ -54,6 +54,7 @@ create policy "Public can submit account recovery requests" on public.account_re
     char_length(trim(requester_name)) between 1 and 100
     and char_length(contact_email) between 5 and 254
     and char_length(trim(details)) between 20 and 3000
+    and ((auth.uid() is null and member_user_id is null) or member_user_id = auth.uid())
     and status = 'new' and admin_notes is null and assigned_to is null
   );
 drop policy if exists "Staff can read account recovery requests" on public.account_recovery_requests;
