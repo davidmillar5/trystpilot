@@ -708,3 +708,16 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 .avatar-lightbox{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:28px;background:rgba(18,12,22,.92);cursor:zoom-out}
 .avatar-lightbox img{display:block;max-width:min(88vw,760px);max-height:85vh;width:auto;height:auto;object-fit:contain;border-radius:12px;box-shadow:0 18px 70px #0008}
 .avatar-lightbox-close{position:absolute;top:18px;right:20px;width:44px;height:44px;border:1px solid #ffffff70;border-radius:50%;background:#ffffff18;color:#fff;font-size:30px;line-height:1;cursor:pointer}
+
+/* Member profile view analytics */
+.member-views-summary{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px 0}
+.member-views-total{display:flex;flex-direction:column;gap:5px}
+.member-views-total strong{font-family:'Playfair Display',serif;font-size:48px;font-weight:500;color:var(--purple);line-height:1}
+.member-views-total span{font-size:11px;color:var(--muted)}
+.member-views-dates{display:flex;gap:12px;flex-wrap:wrap}
+.member-views-dates label{display:flex;flex-direction:column;gap:7px;font-size:10px;font-weight:700;color:#514258}
+.member-views-dates input{padding:10px 11px;border:1px solid var(--line);border-radius:3px;background:#fff;color:#514258;font:inherit;font-size:11px}
+.member-views-presets{display:flex;gap:8px;flex-wrap:wrap}
+.member-views-presets button{border:1px solid #e4d9e9;background:#f7f3f8;color:var(--purple);padding:8px 12px;border-radius:20px;font-size:10px;font-weight:700;cursor:pointer}
+.member-views-presets button:hover{background:#eee6f3}
+@media(max-width:600px){.member-views-summary{align-items:flex-start;flex-direction:column}.member-views-total strong{font-size:42px}.member-views-dates{width:100%}.member-views-dates label{flex:1;min-width:0}.member-views-dates input{width:100%;min-width:0}}
