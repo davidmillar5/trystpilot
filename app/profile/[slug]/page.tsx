@@ -56,7 +56,7 @@ export default function PublicProfilePage() {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [reportingReviewId, setReportingReviewId] = useState<string | null>(null);
-  const [showAvatarLightbox, setShowAvatarLightbox] = useState(false);
+  const [showAvatarLightbox, setShowAvatarLightbox] = useState(false);\n  const [showSocialGate, setShowSocialGate] = useState(false);\n  const [currentUser, setCurrentUser] = useState(false);
   const [reportReason, setReportReason] = useState("False or misleading information");
   const [reportDetails, setReportDetails] = useState("");
   const [reportMessage, setReportMessage] = useState("");
@@ -265,7 +265,7 @@ export default function PublicProfilePage() {
                 return <div className="profile-social-tile" key={platform}>
                   <span>{platform}</span>
                   {typeof url === "string" && /^https:\/\//i.test(url)
-                    ? <a href={url} target="_blank" rel="noreferrer">Visit ↗</a>
+                    ? <button type="button" className="text-btn" onClick={() => { if (currentUser) window.open(url, "_blank", "noopener,noreferrer"); else setShowSocialGate(true); }}>Visit <span aria-label="Link available">✓</span> ↗</button>
                     : <small>Not added yet</small>}
                 </div>;
               })}
@@ -311,6 +311,14 @@ export default function PublicProfilePage() {
         </section>}
         <p className="sample-note">Reviews reflect individual experiences and are published only after moderation. Email addresses, phone numbers and dates of birth are not displayed.</p>
       </div>
+      {showSocialGate && <div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setShowSocialGate(false);}}>
+        <section className="modal" role="dialog" aria-modal="true" aria-labelledby="social-gate-title">
+          <button className="modal-close" type="button" onClick={()=>setShowSocialGate(false)} aria-label="Close">×</button>
+          <div className="eyebrow dark">MEMBER ACCESS</div><h2 id="social-gate-title">Connect<br/><em>directly.</em></h2>
+          <p>Sign in or create a free Trystpilot account to open this member's social link. The link itself is only shown after you sign in.</p>
+          <div className="profile-page-actions"><Link className="primary-btn" href={"/account/login?next="+encodeURIComponent("/profile/"+slug)}>Sign in ↗</Link><Link className="text-btn" href="/account/register">Create an account ↗</Link></div>
+        </section>
+      </div>}
       {showAvatarLightbox && photoUrl && <div className="avatar-lightbox" role="dialog" aria-modal="true" aria-label={publicName + " profile picture"} onClick={() => setShowAvatarLightbox(false)}>
         <button type="button" className="avatar-lightbox-close" aria-label="Close enlarged picture" onClick={() => setShowAvatarLightbox(false)}>×</button>
         <img src={photoUrl} alt={publicName + "'s enlarged profile picture"} onClick={event => event.stopPropagation()} />
