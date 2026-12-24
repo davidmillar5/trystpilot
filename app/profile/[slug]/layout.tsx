@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 
-const siteUrl = "https://trystpilot.co.uk";
+const siteUrl = "https://www.trystpilot.co.uk";
 
 type Props = { children: React.ReactNode; params: { slug: string } };
 
