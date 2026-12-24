@@ -59,6 +59,49 @@ create trigger dispatch_member_notification_email
 
 revoke all on function public.dispatch_member_notification_email() from public, anon, authenticated;
 
+
+-- Use a clear subject/title for new reviews received by profile owners.
+create or replace function public.notify_review_status_change()
+returns trigger language plpgsql security definer set search_path = public
+as $
+declare
+  v_owner_id uuid;
+  v_slug text;
+begin
+  if new.status is not distinct from old.status then return new; end if;
+
+  if new.status = 'approved' then
+    if new.author_id is not null then
+      insert into public.member_notifications(user_id, notification_type, title, message, href)
+      values(new.author_id, 'review_approved', 'Your review has been approved',
+        'Your review is now published on Trystpilot.', '/account');
+    end if;
+
+    select coalesce(member_match_id, claimed_by), public_slug
+      into v_owner_id, v_slug
+      from public.reviewed_people where id = new.person_id;
+
+    if v_owner_id is not null and v_owner_id is distinct from new.author_id then
+      insert into public.member_notifications(user_id, notification_type, title, message, href)
+      values(v_owner_id, 'review_received', 'New review received',
+        'A review has been approved and is now visible on your public profile.',
+        '/profile/' || coalesce(v_slug, ''));
+    end if;
+  elsif new.status = 'rejected' and new.author_id is not null then
+    insert into public.member_notifications(user_id, notification_type, title, message, href)
+    values(new.author_id, 'review_rejected', 'Your review was not approved',
+      'Your review was not approved for publication. Visit your dashboard for information.',
+      '/account');
+  elsif new.status = 'removed' and new.author_id is not null then
+    insert into public.member_notifications(user_id, notification_type, title, message, href)
+    values(new.author_id, 'review_removed', 'A published review was removed',
+      'A review you submitted is no longer published. Visit your dashboard for details.',
+      '/account');
+  end if;
+  return new;
+end;
+$;
+
 -- Make the subject explicit for profile owners receiving a new review.
 update public.member_notifications
 set title = 'New review received'
