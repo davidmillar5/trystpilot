@@ -19,53 +19,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const { data: amendment, error: readError } = await db
-    .from("review_amendment_requests")
-    .select("id,review_id,request_type,proposed_category,proposed_rating,proposed_headline,proposed_body,status")
-    .eq("id", id)
-    .maybeSingle();
-  if (readError || !amendment) return NextResponse.json({ error: "Amendment request not found" }, { status: 404 });
-  if (!["open", "investigating"].includes(amendment.status)) {
-    return NextResponse.json({ error: "This request has already been handled" }, { status: 409 });
-  }
-  if (amendment.request_type === "removal" && decision === "approved" && role.role !== "admin") {
-    return NextResponse.json({ error: "Only an administrator can remove a published review." }, { status: 403 });
-  }
+  // Apply the content change and amendment history atomically in the database.
+  // The database re-runs safety checks and re-queues ratings of 3 or below.
+  const { error } = await db.rpc("admin_apply_review_amendment", {
+    p_amendment_id: id,
+    p_decision: decision,
+    p_staff_notes: staffNotes || null
+  });
 
-  if (decision === "approved") {
-    const { data: review, error: reviewReadError } = await db.from("reviews")
-      .select("id,status").eq("id", amendment.review_id).maybeSingle();
-    if (reviewReadError || !review || review.status !== "approved") {
-      return NextResponse.json({ error: "The original review is no longer published; review its current status before handling this request." }, { status: 409 });
-    }
-
-    const changes = amendment.request_type === "removal"
-      ? { status: "removed", moderated_at: new Date().toISOString(), moderated_by: user.id }
-      : {
-          category: amendment.proposed_category,
-          rating: amendment.proposed_rating,
-          headline: amendment.proposed_headline,
-          body: amendment.proposed_body,
-          moderated_at: new Date().toISOString(),
-          moderated_by: user.id
-        };
-    const { error: updateReviewError } = await db.from("reviews").update(changes).eq("id", amendment.review_id);
-    if (updateReviewError) {
-      return NextResponse.redirect(new URL("/admin?notice=" + encodeURIComponent("Could not apply the amendment: " + updateReviewError.message), request.url), { status: 303 });
-    }
-  }
-
-  const { error: updateRequestError } = await db.from("review_amendment_requests").update({
-    status: decision,
-    staff_notes: staffNotes || null,
-    handled_by: decision === "investigating" ? null : user.id,
-    handled_at: decision === "investigating" ? null : new Date().toISOString(),
-    updated_at: new Date().toISOString()
-  }).eq("id", id);
-  if (updateRequestError) {
-    return NextResponse.redirect(new URL("/admin?notice=" + encodeURIComponent("The review action was applied, but the request history could not be updated. Please investigate immediately."), request.url), { status: 303 });
+  if (error) {
+    const notice = "Could not update amendment: " + error.message;
+    return NextResponse.redirect(new URL("/admin?notice=" + encodeURIComponent(notice), request.url), { status: 303 });
   }
 
   const destination = role.role === "admin" ? "/admin" : "/manager";
-  return NextResponse.redirect(new URL(destination + "?notice=Amendment%20request%20updated", request.url), { status: 303 });
+  const notice = decision === "approved"
+    ? "Amendment reviewed. Corrections rated 3 stars or below, or containing flagged content, return to moderation."
+    : "Amendment request updated.";
+  return NextResponse.redirect(new URL(destination + "?notice=" + encodeURIComponent(notice), request.url), { status: 303 });
 }
