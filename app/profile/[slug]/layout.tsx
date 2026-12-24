@@ -15,10 +15,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   let canonicalSlug = slug;
   const fallbackTitle = "Public dating and relationship profile";
   const fallbackDescription = "Explore this public Trystpilot profile and read approved first-hand dating and relationship experiences.";
+  const canonicalUrl = () => siteUrl + "/profile/" + encodeURIComponent(canonicalSlug);
 
   try {
     const supabase = await createClient();
-    const canonicalUrl = () => siteUrl + "/profile/" + encodeURIComponent(canonicalSlug);
     const { data: person } = await supabase
       .from("reviewed_people")
       .select("public_first_name,town,biography,publication_status")
