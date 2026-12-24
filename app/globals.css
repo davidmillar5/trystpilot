@@ -749,3 +749,9 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 .town-suggestion:hover,.town-suggestion:focus-visible{background:#f7f3f8;outline:none}
 .member-drafts-panel .admin-panel-heading{align-items:flex-start}
 .member-drafts-panel>.primary-btn{display:inline-flex;margin-top:14px}
+
+
+/* Clear attribution for each published community review. */
+.reviewer-byline{margin-top:13px;padding-top:10px;border-top:1px solid #f0ebf2;font-size:11px;color:#817587;line-height:1.5}
+.reviewer-byline a{color:#79528d;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.reviewer-byline a:hover{color:#56356a}
