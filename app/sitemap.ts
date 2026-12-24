@@ -30,7 +30,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .filter((person: { public_slug: string | null }) => !!person.public_slug)
       .map((person: { public_slug: string; created_at?: string | null }) => ({
         url: siteUrl + "/profile/" + encodeURIComponent(person.public_slug),
-        lastModified: person.created_at ? new Date(person.created_at) : undefined,
         changeFrequency: "weekly" as const,
         priority: 0.6
       }));
