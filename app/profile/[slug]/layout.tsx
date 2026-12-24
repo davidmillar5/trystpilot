@@ -12,12 +12,13 @@ function cleanDescription(value: string | null | undefined, fallback: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const slug = params.slug;
-  const canonical = siteUrl + "/profile/" + encodeURIComponent(slug);
+  let canonicalSlug = slug;
   const fallbackTitle = "Public dating and relationship profile";
   const fallbackDescription = "Explore this public Trystpilot profile and read approved first-hand dating and relationship experiences.";
 
   try {
     const supabase = await createClient();
+    const canonicalUrl = () => siteUrl + "/profile/" + encodeURIComponent(canonicalSlug);
     const { data: person } = await supabase
       .from("reviewed_people")
       .select("public_first_name,town,biography,publication_status")
@@ -35,6 +36,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       if (member) {
         displayName = member.display_name || "Trystpilot member";
         biography = member.biography || "";
+        const { data: resolvedSlug } = await supabase.rpc("get_member_canonical_profile_slug", { p_member_slug: slug });
+        if (resolvedSlug) canonicalSlug = resolvedSlug;
       }
     }
 
@@ -42,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       return {
         title: fallbackTitle,
         description: fallbackDescription,
-        alternates: { canonical },
+        alternates: { canonical: canonicalUrl() },
         robots: { index: false, follow: true }
       };
     }
@@ -58,10 +61,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {
       title,
       description,
-      alternates: { canonical },
+      alternates: { canonical: canonicalUrl() },
       openGraph: {
         type: "profile",
-        url: canonical,
+        url: canonicalUrl(),
         title: title + " | Trystpilot",
         description,
         siteName: "Trystpilot"
@@ -73,7 +76,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {
       title: fallbackTitle,
       description: fallbackDescription,
-      alternates: { canonical },
+      alternates: { canonical: canonicalUrl() },
       robots: { index: false, follow: true }
     };
   }
