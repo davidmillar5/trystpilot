@@ -44,21 +44,21 @@ begin
   v_review_text := trim(p_headline) || ' ' || trim(p_body);
 
   -- A multi-part target name is held for review; only a single first name passes.
-  if trim(p_first_name) ~ '\\s' then
+  if trim(p_first_name) ~ '\s' then
     v_flags := array_append(v_flags, 'Possible surname or full name in the profile name');
   end if;
 
   -- Contact details and obvious identifying information.
-  if v_review_text ~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}' then
+  if v_review_text ~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}' then
     v_flags := array_append(v_flags, 'Email address detected');
   end if;
-  if v_review_text ~* '(https?://|www\\.|instagram\\.com|facebook\\.com|tiktok\\.com|snapchat\\.com)' then
+  if v_review_text ~* '(https?://|www\.|instagram\.com|facebook\.com|tiktok\.com|snapchat\.com)' then
     v_flags := array_append(v_flags, 'Website or social profile detected');
   end if;
   if v_review_text ~ '(^|[^0-9])[+]?[0-9][0-9 ()-]{8,}[0-9]([^0-9]|$)' then
     v_flags := array_append(v_flags, 'Possible phone number detected');
   end if;
-  if v_review_text ~* '\\m(address|postcode|post code|lives at|works at|workplace|street address)\\M' then
+  if v_review_text ~* '\m(address|postcode|post code|lives at|works at|workplace|street address)\M' then
     v_flags := array_append(v_flags, 'Possible address or workplace information detected');
   end if;
   if v_review_text ~* '(^|[^[:alnum:]_])@[[:alnum:]_.]{2,}' then
@@ -66,14 +66,14 @@ begin
   end if;
 
   -- Name indicators: titles and explicit descriptions of somebody's full name.
-  if v_review_text ~* '\\m(Mr|Mrs|Ms|Miss|Dr)\\.?[[:space:]]+[A-Z][a-z]+[[:space:]]+[A-Z][a-z]+\\M'
+  if v_review_text ~* '\m(Mr|Mrs|Ms|Miss|Dr)\.?[[:space:]]+[A-Z][a-z]+[[:space:]]+[A-Z][a-z]+\M'
      or v_review_text ~ '(?i)(his name is|her name is|called|named|I met|I dated)[[:space:]]+[A-Z][a-z]+[[:space:]]+[A-Z][a-z]+' then
     v_flags := array_append(v_flags, 'Possible real full name detected');
   end if;
 
   -- Basic profanity screening. This is intentionally a conservative keyword list,
   -- not a guarantee that every offensive phrase or spelling variation is caught.
-  if v_review_text ~* '\\m(fuck|fucking|fucked|shit|shitty|bullshit|bitch|bastard|cunt|wanker|prick|dickhead|motherfucker|twat|slut|whore)\\M' then
+  if v_review_text ~* '\m(fuck|fucking|fucked|shit|shitty|bullshit|bitch|bastard|cunt|wanker|prick|dickhead|motherfucker|twat|slut|whore)\M' then
     v_flags := array_append(v_flags, 'Potentially abusive or profane language detected');
   end if;
 
