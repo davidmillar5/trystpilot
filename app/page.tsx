@@ -31,7 +31,7 @@ export default function Home() {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [searchFirstName, setSearchFirstName] = useState("");
   const [searchArea, setSearchArea] = useState("");
-  const [searchRadius, setSearchRadius] = useState("10");
+  const [searchRadius, setSearchRadius] = useState("");
   const [searchGender, setSearchGender] = useState("");
   const [liveResults, setLiveResults] = useState<any[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
