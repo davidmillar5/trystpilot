@@ -17,6 +17,11 @@ export default function AccountProfilePage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [cropFile, setCropFile] = useState<File | null>(null);
+  const [cropUrl, setCropUrl] = useState("");
+  const [zoom, setZoom] = useState(1);
+  const [focusX, setFocusX] = useState(50);
+  const [focusY, setFocusY] = useState(50);
 
   useEffect(() => {
     let active = true;
@@ -47,41 +52,49 @@ export default function AccountProfilePage() {
     return () => { active = false; };
   }, [router, supabase]);
 
-  async function uploadAvatar(event: ChangeEvent<HTMLInputElement>) {
+  function uploadAvatar(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
     setMessage("");
-    if (!ACCEPTED_TYPES.includes(file.type)) {
-      setMessage("Please choose a JPG, PNG or WebP image.");
-      return;
-    }
-    if (file.size > MAX_FILE_SIZE) {
-      setMessage("Your image must be 5MB or smaller.");
-      return;
-    }
+    if (!ACCEPTED_TYPES.includes(file.type)) { setMessage("Please choose a JPG, PNG or WebP image."); return; }
+    if (file.size > MAX_FILE_SIZE) { setMessage("Your image must be 5MB or smaller."); return; }
+    if (cropUrl) URL.revokeObjectURL(cropUrl);
+    setCropFile(file);
+    setCropUrl(URL.createObjectURL(file));
+    setZoom(1); setFocusX(50); setFocusY(50);
+  }
+
+  async function saveCroppedAvatar() {
+    if (!cropFile || !cropUrl) return;
     setBusy(true);
     try {
-      const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+      const image = new Image();
+      image.src = cropUrl;
+      await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error("Couldn't read that image.")); });
+      const side = Math.min(image.naturalWidth, image.naturalHeight) / zoom;
+      const sx = (image.naturalWidth - side) * focusX / 100;
+      const sy = (image.naturalHeight - side) * focusY / 100;
+      const canvas = document.createElement("canvas");
+      canvas.width = 800; canvas.height = 800;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Your browser couldn't prepare the cropped image.");
+      context.drawImage(image, sx, sy, side, side, 0, 0, 800, 800);
+      const cropped = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Couldn't crop this image.")), cropFile.type));
+      const extension = cropFile.type === "image/png" ? "png" : cropFile.type === "image/webp" ? "webp" : "jpg";
       const path = userId + "/avatar." + extension;
-      const { error: uploadError } = await supabase.storage
-        .from("member-avatars")
-        .upload(path, file, { upsert: true, contentType: file.type, cacheControl: "3600" });
+      const { error: uploadError } = await supabase.storage.from("member-avatars").upload(path, cropped, { upsert: true, contentType: cropFile.type, cacheControl: "3600" });
       if (uploadError) throw uploadError;
-      const { error: updateError } = await supabase
-        .from("member_profiles")
-        .update({ avatar_path: path })
-        .eq("id", userId);
+      const { error: updateError } = await supabase.from("member_profiles").update({ avatar_path: path }).eq("id", userId);
       if (updateError) throw updateError;
       const { data } = supabase.storage.from("member-avatars").getPublicUrl(path);
       setAvatarPath(path);
       setAvatarUrl(data.publicUrl + "?v=" + Date.now());
+      URL.revokeObjectURL(cropUrl); setCropUrl(""); setCropFile(null);
       setMessage("Your profile picture has been updated.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "We couldn't upload that image. Please try again.");
-    } finally {
-      setBusy(false);
-    }
+    } finally { setBusy(false); }
   }
 
   async function removeAvatar() {
@@ -122,7 +135,7 @@ export default function AccountProfilePage() {
               {avatarUrl ? (
                 <img src={avatarUrl} alt="Your current profile picture" style={{width:104,height:104,borderRadius:"50%",objectFit:"cover",border:"1px solid #e9e1ec"}} />
               ) : (
-                <div aria-label="No profile picture selected" style={{width:104,height:104,borderRadius:"50%",display:"grid",placeItems:"center",background:"#eee6f3",color:"#6d4387",fontSize:34}}>＋</div>
+                <div aria-label="No profile picture selected" style={{width:104,height:104,minWidth:104,flex:"0 0 104px",aspectRatio:"1 / 1",borderRadius:"50%",display:"grid",placeItems:"center",background:"#eee6f3",color:"#6d4387",fontSize:34}}>＋</div>
               )}
               <div style={{fontSize:12,color:"#796d80",lineHeight:1.7}}>{avatarUrl ? "Your optional profile picture is saved." : "No picture added. Your account will use the standard placeholder."}</div>
             </div>
@@ -130,6 +143,16 @@ export default function AccountProfilePage() {
               {avatarPath ? "Choose a different picture" : "Upload a profile picture"}
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadAvatar} disabled={busy} style={{display:"block",width:"100%",marginTop:10,fontSize:12}} />
             </label>
+            {cropFile && <div className="avatar-crop-editor">
+              <h2>Adjust your picture</h2>
+              <p>Zoom in and reposition the image to choose what appears in your profile picture.</p>
+              <div className="avatar-crop-window"><img src={cropUrl} alt="Profile picture crop preview" style={{objectFit:"cover",transform:"scale(" + zoom + ")",objectPosition:focusX + "% " + focusY + "%"}} /></div>
+              <label>Zoom <input type="range" min="1" max="3" step="0.05" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/></label>
+              <label>Horizontal position <input type="range" min="0" max="100" value={focusX} onChange={e=>setFocusX(Number(e.target.value))}/></label>
+              <label>Vertical position <input type="range" min="0" max="100" value={focusY} onChange={e=>setFocusY(Number(e.target.value))}/></label>
+              <button className="primary-btn full" type="button" onClick={saveCroppedAvatar} disabled={busy}>{busy ? "Saving cropped picture…" : "Save profile picture"}</button>
+              <button className="text-btn" type="button" onClick={()=>{URL.revokeObjectURL(cropUrl);setCropUrl("");setCropFile(null);}}>Cancel crop</button>
+            </div>}
             <p className="portal-note">JPG, PNG or WebP. Maximum file size: 5MB. Please use a picture you have the right to share. Avoid intimate, explicit or identifying images of anyone else.</p>
             {avatarPath && <button className="primary-btn full" type="button" onClick={removeAvatar} disabled={busy} style={{background:"#eee6f3",color:"#4b3158"}}>Remove profile picture</button>}
             {message && <p className="portal-note" role="status">{busy ? "Saving…" : message}</p>}
