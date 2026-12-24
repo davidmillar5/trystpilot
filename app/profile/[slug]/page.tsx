@@ -295,6 +295,7 @@ export default function PublicProfilePage() {
           <h2>Reviews received</h2>
           {reviews.length ? reviews.map(review => (
             <article className="profile-review-item" id={`review-${review.id}`} key={review.id}>
+              <div className="review-subject">Review about <strong>{profile?.public_first_name || publicName}</strong></div>
               <div className="review-item-top"><span>{review.category === "Casual & Hookups" ? "Casual Connections" : review.category}</span><span>{review.rating}/5 <StarRating score={review.rating} /> <span className={`rating-flag ${flagTone(review.rating)}`} role="img" aria-label={flagLabel(review.rating)} title={flagLabel(review.rating)}>⚑︎</span> · {new Date(review.created_at).toLocaleDateString("en-GB")}</span></div>
               <h3>{review.headline}</h3>
               <p>{review.body}</p>
