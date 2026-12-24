@@ -19,7 +19,7 @@ type Review = {
 type Person = { id: string; public_slug: string; public_first_name: string; town: string };
 type ReceivedReview = Review & { reviewer_display_name: string | null; reviewer_is_anonymous: boolean };
 type MemberAmendment = { id: string; review_id: string; request_type: string; explanation: string; status: string; created_at: string };
-type ReviewDraft = { id: string; person_first_name: string; person_town: string | null; category: string; rating: number; headline: string; body: string; updated_at: string };
+type ReviewDraft = { id: string; person_first_name: string; person_town: string | null; person_mobile: string; person_gender: string | null; category: string; rating: number; headline: string; body: string; updated_at: string };
 
 const dateLabel = (value: string) => new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const statusLabel = (value: string) => ({ pending: "Awaiting moderation", approved: "Published", rejected: "Not approved", removed: "Removed" } as Record<string, string>)[value] || value;
@@ -34,7 +34,7 @@ export default function MemberDashboard() {
   const [given, setGiven] = useState<Review[]>([]);
   const [received, setReceived] = useState<ReceivedReview[]>([]);
   const [amendments, setAmendments] = useState<MemberAmendment[]>([]);
-  const [draft, setDraft] = useState<ReviewDraft | null>(null);
+  const [draft, setDraft] = useState<ReviewDraft | null>(null);\n  const [draftEditing, setDraftEditing] = useState(false);
   const [notice, setNotice] = useState("");
   const [tab, setTab] = useState<"given" | "received">("given");
   const [editing, setEditing] = useState<Review | null>(null);
@@ -74,7 +74,7 @@ export default function MemberDashboard() {
       supabase.from("reviews").select("id,person_id,category,rating,headline,body,status,created_at").eq("author_id", user.id).order("created_at", { ascending: false }),
       supabase.from("reviewed_people").select("id,public_slug,public_first_name,town").eq("member_match_id", user.id).eq("publication_status", "approved"),
       supabase.from("review_amendment_requests").select("id,review_id,request_type,explanation,status,created_at").eq("author_id", user.id).order("created_at", { ascending: false }),
-      supabase.from("review_drafts").select("id,person_first_name,person_town,category,rating,headline,body,updated_at").eq("author_id", user.id).maybeSingle()
+      supabase.from("review_drafts").select("id,person_first_name,person_town,person_mobile,person_gender,category,rating,headline,body,updated_at").eq("author_id", user.id).maybeSingle()
     ]);
     setName(memberResult.data?.display_name || user.user_metadata?.display_name || "Member");
     setNeedsTown(!memberResult.data?.town || !memberResult.data?.profile_completed_at);
@@ -237,11 +237,25 @@ export default function MemberDashboard() {
         <div className="admin-panel-heading"><div><h2>Your saved draft</h2><p>This review is private and has not been submitted or published. Complete your member profile before submitting it.</p></div><span className="member-review-status">Draft</span></div>
         <article className="member-review-card">
           <div className="member-review-meta"><span>{draft.category} · {draft.rating}/5</span><span>Saved {dateLabel(draft.updated_at)}</span></div>
-          <h3>{draft.headline}</h3><p>{draft.body}</p>
-          <small>For {draft.person_first_name}{draft.person_town ? " · " + draft.person_town : ""}</small>
+          {draftEditing ? <form onSubmit={async event => { event.preventDefault(); setBusy(true); const { error } = await supabase.from("review_drafts").update({ person_first_name: draft.person_first_name.trim(), person_town: draft.person_town?.trim() || null, person_mobile: draft.person_mobile.trim(), person_gender: draft.person_gender || null, category: draft.category, rating: draft.rating, headline: draft.headline.trim(), body: draft.body.trim(), updated_at: new Date().toISOString() }).eq("id", draft.id); if (error) setNotice(error.message); else { setDraftEditing(false); setNotice("Draft updated."); await load(); } setBusy(false); }}>
+            <label>Person's first name<input required maxLength={40} value={draft.person_first_name} onChange={e=>setDraft({...draft,person_first_name:e.target.value})}/></label>
+            <label>Town or city<input maxLength={80} value={draft.person_town || ""} onChange={e=>setDraft({...draft,person_town:e.target.value})}/></label>
+            <label>Person's mobile number<input required value={draft.person_mobile} onChange={e=>setDraft({...draft,person_mobile:e.target.value})}/></label>
+            <label>Gender<select value={draft.person_gender || ""} onChange={e=>setDraft({...draft,person_gender:e.target.value || null})}><option value="">Prefer not to say</option><option>Woman</option><option>Man</option><option>Non-binary</option></select></label>
+            <label>Category<select value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value})}><option>Dating</option><option>Relationships</option><option>Casual &amp; Hookups</option></select></label>
+            <label>Rating<select value={draft.rating} onChange={e=>setDraft({...draft,rating:Number(e.target.value)})}>{[5,4,3,2,1].map(v=><option key={v} value={v}>{v}/5</option>)}</select></label>
+            <label>Headline<input required minLength={5} maxLength={120} value={draft.headline} onChange={e=>setDraft({...draft,headline:e.target.value})}/></label>
+            <label>Your experience<textarea required minLength={20} maxLength={3000} value={draft.body} onChange={e=>setDraft({...draft,body:e.target.value})}/></label>
+            <div className="member-review-actions"><button type="submit" disabled={busy}>Save changes</button><button type="button" onClick={()=>setDraftEditing(false)}>Cancel</button></div>
+          </form> : <><h3>{draft.headline}</h3><p>{draft.body}</p><small>For {draft.person_first_name}{draft.person_town ? " · " + draft.person_town : ""}</small></>}
         </article>
-        {needsTown && <p className="portal-note">Finish adding your town and completing your profile to continue with this review.</p>}
-        <Link className="primary-btn" href="/account/settings?onboarding=1">Complete my profile ↗</Link>
+        {needsTown && <p className="portal-note">Finish adding your town and completing your profile before publishing.</p>}
+        <div className="member-review-actions">
+          <button type="button" onClick={()=>setDraftEditing(!draftEditing)}> {draftEditing ? "Close editor" : "Edit draft"} </button>
+          <button type="button" disabled={busy || needsTown} onClick={async()=>{ if(!window.confirm("Publish this review for moderation? It will be submitted using your saved details.")) return; setBusy(true); setNotice(""); try { const locationResponse=draft.person_town ? await fetch("/api/geocode?q="+encodeURIComponent(draft.person_town)) : null; const location=locationResponse?.ok ? await locationResponse.json() : null; const {data:{user}}=await supabase.auth.getUser(); if(!user) throw new Error("Please sign in again."); const {error}=await supabase.rpc("submit_experience",{p_first_name:draft.person_first_name,p_town:draft.person_town || "Location not added",p_gender:draft.person_gender,p_latitude:location?.lat ? Number(location.lat) : null,p_longitude:location?.lon ? Number(location.lon) : null,p_target_mobile_number:draft.person_mobile,p_category:draft.category,p_rating:draft.rating,p_headline:draft.headline,p_body:draft.body}); if(error) throw error; await supabase.from("review_drafts").delete().eq("id",draft.id); setNotice("Your review has been submitted for moderation."); await load(); } catch(error) { setNotice(error instanceof Error ? error.message : "Could not publish this draft."); } finally { setBusy(false); } }}>{busy ? "Working…" : "Publish"}</button>
+          <button type="button" disabled={busy} onClick={async()=>{ if(!window.confirm("Permanently delete this saved draft?")) return; setBusy(true); const {error}=await supabase.from("review_drafts").delete().eq("id",draft.id); if(error) setNotice(error.message); else { setDraft(null); setNotice("Draft deleted."); } setBusy(false); }}>Delete</button>
+        </div>
+        {needsTown && <Link className="primary-btn" href="/account/settings?onboarding=1">Complete my profile ↗</Link>}
       </section>}
       <section className="admin-panel">
         <div className="admin-panel-heading"><div><h2>Your reviews</h2><p>Keep track of the feedback you have shared and the feedback published about you.</p></div></div>
