@@ -158,8 +158,29 @@ export default function Home() {
           return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) <= radiusKm;
         });
       }
+      // Include verified member accounts independently of review records, including
+      // members who have not received any reviews yet.
+      if (!centre && !searchGender) {
+        const { data: memberMatches, error: memberError } = await supabase.rpc("search_public_member_profiles", {
+          p_name: searchFirstName.trim() || null,
+          p_town: searchArea.trim() || null
+        });
+        if (memberError) throw memberError;
+        const existingSlugs = new Set(matches.map((person: any) => person.public_slug));
+        const memberOnly = (memberMatches || [])
+          .filter((member: any) => !existingSlugs.has(member.public_slug))
+          .map((member: any) => ({
+            id: "member-" + member.public_slug,
+            public_first_name: member.display_name,
+            town: member.town,
+            public_slug: member.public_slug,
+            gender: null,
+            reviews: []
+          }));
+        matches = [...matches, ...memberOnly];
+      }
       setLiveResults(matches);
-      if (!matches.length) setSearchMessage("No approved profiles matched those filters. Try a wider radius or another location.");
+      if (!matches.length) setSearchMessage("No approved profiles or verified member accounts matched those filters. Try another name or town.");
     } catch (error) {
       setSearchMessage(error instanceof Error ? error.message : "Search is temporarily unavailable.");
       setLiveResults([]);
