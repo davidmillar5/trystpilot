@@ -100,4 +100,21 @@ begin
 end $$;
 revoke all on function public.get_reviewed_person_social_links(text) from public;
 grant execute on function public.get_reviewed_person_social_links(text) to authenticated;
+
+create or replace function public.get_profile_social_link_presence(p_slug text)
+returns jsonb language sql stable security definer set search_path=public
+as $
+ select jsonb_build_object(
+  'Instagram',coalesce((mp.social_links->>'Instagram') is not null and mp.social_links->>'Instagram'<>'',false) or coalesce((rp.social_links->>'Instagram') is not null and rp.social_links->>'Instagram'<>'',false),
+  'Facebook',coalesce((mp.social_links->>'Facebook') is not null and mp.social_links->>'Facebook'<>'',false) or coalesce((rp.social_links->>'Facebook') is not null and rp.social_links->>'Facebook'<>'',false),
+  'TikTok',coalesce((mp.social_links->>'TikTok') is not null and mp.social_links->>'TikTok'<>'',false) or coalesce((rp.social_links->>'TikTok') is not null and rp.social_links->>'TikTok'<>'',false),
+  'Snapchat',coalesce((mp.social_links->>'Snapchat') is not null and mp.social_links->>'Snapchat'<>'',false) or coalesce((rp.social_links->>'Snapchat') is not null and rp.social_links->>'Snapchat'<>'',false),
+  'X',coalesce((mp.social_links->>'X') is not null and mp.social_links->>'X'<>'',false) or coalesce((rp.social_links->>'X') is not null and rp.social_links->>'X'<>'',false)
+ )
+ from (select 1) seed
+ left join public.reviewed_people rp on rp.public_slug=p_slug and rp.publication_status='approved'
+ left join public.member_profiles mp on mp.id=rp.member_match_id or (rp.id is null and mp.public_slug=p_slug and mp.profile_completed_at is not null)
+$;
+revoke all on function public.get_profile_social_link_presence(text) from public;
+grant execute on function public.get_profile_social_link_presence(text) to anon,authenticated;
 notify pgrst,'reload schema';
