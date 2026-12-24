@@ -55,6 +55,7 @@ export default function PublicProfilePage() {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [reportingReviewId, setReportingReviewId] = useState<string | null>(null);
+  const [showAvatarLightbox, setShowAvatarLightbox] = useState(false);
   const [reportReason, setReportReason] = useState("False or misleading information");
   const [reportDetails, setReportDetails] = useState("");
   const [reportMessage, setReportMessage] = useState("");
@@ -212,7 +213,7 @@ export default function PublicProfilePage() {
         <div className="eyebrow dark"><span className="eyebrow-line" /> COMMUNITY PROFILE</div>
         <section className="profile-page-heading">
           <div className="profile-feature-top">
-            <div className="profile-avatar">{photoUrl ? <img src={photoUrl} alt={publicName + "'s profile"} /> : publicName.slice(0, 1)}</div>
+            <button type="button" className={"profile-avatar" + (photoUrl ? " profile-avatar-clickable" : "")} onClick={() => photoUrl && setShowAvatarLightbox(true)} aria-label={photoUrl ? "Enlarge profile picture" : "Profile initial"}>{photoUrl ? <img src={photoUrl} alt={publicName + "'s profile"} /> : publicName.slice(0, 1)}</button>
             <div className="profile-feature-name"><h1>{publicName}{member ? (member.age !== null ? ", " + member.age : "") : (profile?.display_age ? ", " + profile.display_age : "")}</h1><span>{profile?.town || "Trystpilot member"}</span></div>
             {member?.contributor_badge && <span className="claimed-pill">✦ {member.contributor_badge}</span>}
             {!member && profile?.claim_status === "claimed" && <span className="claimed-pill">✓ Claimed profile</span>}
@@ -296,6 +297,10 @@ export default function PublicProfilePage() {
         </section>}
         <p className="sample-note">Reviews reflect individual experiences and are published only after moderation. Email addresses, phone numbers and dates of birth are not displayed.</p>
       </div>
+      {showAvatarLightbox && photoUrl && <div className="avatar-lightbox" role="dialog" aria-modal="true" aria-label={publicName + " profile picture"} onClick={() => setShowAvatarLightbox(false)}>
+        <button type="button" className="avatar-lightbox-close" aria-label="Close enlarged picture" onClick={() => setShowAvatarLightbox(false)}>×</button>
+        <img src={photoUrl} alt={publicName + "'s enlarged profile picture"} onClick={event => event.stopPropagation()} />
+      </div>}
       {reportingReviewId && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setReportingReviewId(null); }}>
         <section className="modal" role="dialog" aria-modal="true" aria-labelledby="report-review-title">
           <button className="modal-close" onClick={() => setReportingReviewId(null)} aria-label="Close">×</button>
