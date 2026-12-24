@@ -7,15 +7,15 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: [
         "/account",
-        "/admin/",
-        "/manager/",
+        "/admin",
+        "/manager",
         "/api/",
         "/auth/",
-        "/report/",
+        "/report",
         "/account-recovery/"
       ]
     },
-    sitemap: "https://trystpilot.co.uk/sitemap.xml",
-    host: "https://trystpilot.co.uk"
+    sitemap: "https://www.trystpilot.co.uk/sitemap.xml",
+    host: "https://www.trystpilot.co.uk"
   };
 }
