@@ -52,6 +52,41 @@ export default function Home() {
   const [submissionMessage, setSubmissionMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [showClaim, setShowClaim] = useState(false);
+  const [publishedReviews, setPublishedReviews] = useState<any[]>([]);
+
+  async function loadPublishedReviews() {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("reviewed_people")
+      .select("public_slug,reviews!inner(id,category,rating,headline,body,created_at)")
+      .eq("publication_status", "approved")
+      .eq("reviews.status", "approved")
+      .order("created_at", { foreignTable: "reviews", ascending: false })
+      .limit(30);
+    if (error) {
+      console.error("Unable to load homepage reviews:", error.message);
+      return;
+    }
+    const realReviews = (data || []).flatMap((person: any) =>
+      (person.reviews || []).map((review: any) => ({
+        id: review.id,
+        publicSlug: person.public_slug,
+        category: review.category,
+        rating: String(review.rating),
+        title: review.headline,
+        body: review.body,
+        tag: "Community review",
+        date: new Date(review.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
+        isExample: false
+      }))
+    ).sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 3);
+    setPublishedReviews(realReviews);
+  }
+
+  useEffect(() => {
+    loadPublishedReviews();
+  }, []);
+
   async function submitReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmissionMessage("");
@@ -84,6 +119,7 @@ export default function Home() {
       setSubmissionMatch(matchResult?.potential_match_found && matchResult.public_slug ? { public_slug: matchResult.public_slug, previous_review_count: Number(matchResult.previous_review_count || 0), profile_is_public: !!matchResult.profile_is_public } : null);
       setSubmissionAutoApproved(!!matchResult?.auto_approved);
       setSubmitted(true);
+      if (matchResult?.auto_approved) await loadPublishedReviews();
       setPersonFirstName(""); setPersonTown(""); setPersonMobile(""); setPersonGender(""); setReviewHeadline(""); setReviewBody("");
     } catch (error) {
       setSubmissionMessage(error instanceof Error ? error.message : "We couldn't submit your experience. Please try again.");
@@ -130,10 +166,11 @@ export default function Home() {
     } finally { setSearching(false); }
   }
 
-  const visible = useMemo(() => examples.filter((item) =>
+  const homepageItems = [...publishedReviews, ...examples.slice(publishedReviews.length).map((item) => ({ ...item, isExample: true }))];
+  const visible = useMemo(() => homepageItems.filter((item) =>
     (category === "All experiences" || item.category === category) &&
     (item.title + " " + item.body + " " + item.category).toLowerCase().includes(query.toLowerCase())
-  ), [category, query]);
+  ), [publishedReviews, category, query]);
 
   return (
     <main>
@@ -225,9 +262,9 @@ export default function Home() {
         </div>}
         {hasSearched && <div className="live-search-results"><h3>Search results</h3>{searchMessage && <p>{searchMessage}</p>}{liveResults.map(person => <article key={person.id}><div><strong>{person.public_first_name}</strong><span>{person.town}{person.gender ? ` · ${person.gender}` : ""}</span></div>{person.reviews?.map((review:any) => <div key={review.id}><p><b>{categoryLabel(review.category)} · {review.rating}/5</b> — {review.headline}<br />{review.body}</p><a className="review-report-link" href={`/profile/${person.public_slug}?report=${review.id}`}>Report this review ↗</a></div>)}<a href={`/profile/${person.public_slug}`}>View profile ↗</a></article>)}</div>}
         <div className="filters">{categories.map(item => <button key={item} className={category === item ? "filter active" : "filter"} onClick={() => setCategory(item)}>{categoryLabel(item)}</button>)}</div>
-        <div className="review-grid">{visible.map((item, i) => <article className="review-card" key={item.title}><div className="card-top"><span className="card-category">{categoryLabel(item.category)}</span><span className="card-date">{item.date}</span></div><div className="rating"><strong>{item.rating}</strong><StarRating score={Number(item.rating)} /><span className={`rating-flag ${ratingFlagTone(item.rating)}`} role="img" aria-label={ratingFlagLabel(item.rating)} title={ratingFlagLabel(item.rating)}>⚑︎</span></div><h3>{item.title}</h3><p>{item.body}</p><div className="card-bottom"><span className="topic-tag">{item.tag}</span><span className="read-more">Sample story ↗</span></div></article>)}</div>
-        {visible.length === 0 && <p className="empty">No sample experiences match that search. Try another term or category.</p>}
-        <p className="sample-note">These are illustrative sample reviews, not real people or real submissions.</p>
+        <div className="review-grid">{visible.map((item: any) => <article className="review-card" key={item.id || item.title}><div className="card-top"><span className="card-category">{categoryLabel(item.category)}</span><span className="card-date">{item.date}</span></div><div className="rating"><strong>{item.rating}</strong><StarRating score={Number(item.rating)} /><span className={`rating-flag ${ratingFlagTone(item.rating)}`} role="img" aria-label={ratingFlagLabel(item.rating)} title={ratingFlagLabel(item.rating)}>⚑︎</span></div><h3>{item.title}</h3><p>{item.body}</p><div className="card-bottom"><span className="topic-tag">{item.tag}</span>{item.isExample ? <span className="read-more">Example story</span> : <a className="read-more" href={`/profile/${item.publicSlug}`}>View profile ↗</a>}</div></article>)}</div>
+        {visible.length === 0 && <p className="empty">No experiences match that search. Try another term or category.</p>}
+        {publishedReviews.length < 3 && <p className="sample-note">Illustrative examples remain here until more community reviews are published.</p>}
       </section>
 
       <section className="profiles-section" id="profiles"><div className="section-heading"><div><div className="eyebrow dark"><span className="eyebrow-line" /> YOUR PROFILE, YOUR CHOICE</div><h2>Good experiences<br /><em>worth sharing.</em></h2></div><p>Claim your profile, bring together the reviews linked to you, and share one simple link with someone you are getting to know.</p></div><div className="profile-feature"><div className="profile-feature-top"><div className="profile-avatar"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=240&h=240&fit=crop&crop=faces" alt="Illustrative portrait of a man" /></div><div className="profile-feature-name"><h3>James</h3><span>Brighton · Example profile</span></div><span className="claimed-pill">✓ Claimed profile</span></div><div className="profile-stats"><div><strong>4.8/5 <span className="rating-flag green" role="img" aria-label="Green flag: positive rating" title="Green flag: positive rating">⚑︎</span></strong><span>Example average</span></div><div><strong>6</strong><span>Published reviews</span></div><div><strong>3</strong><span>Experience categories</span></div></div><p className="profile-feature-copy">A public profile brings together approved reviews linked to this person. Only their first name and town are shown in this example.</p><div className="profile-feature-actions"><a className="primary-btn" href="/profile/james-smith-4821">View example profile <span>↗</span></a><button className="text-btn profile-claim-btn" onClick={() => setShowClaim(true)}>How do I claim mine? ↗</button></div><div className="share-link-preview"><span>trystpilot.co.uk/profile/james-smith-4821</span><a href="/profile/james-smith-4821">Open link ↗</a></div></div><p className="sample-note">James and all reviews shown are fictional examples. The portrait is a generic illustrative image, not a real Trystpilot member.</p></section>
