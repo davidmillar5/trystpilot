@@ -78,7 +78,7 @@ export default function PublicProfilePage() {
       }
       const { data: person, error: personError } = await supabase
         .from("reviewed_people")
-        .select("id,public_first_name,town,public_slug,display_age,biography,interests,avatar_path,social_links,claim_status")
+        .select("id,public_first_name,town,public_slug,display_age,biography,interests,avatar_path,claim_status")
         .eq("public_slug", slug)
         .eq("publication_status", "approved")
         .maybeSingle();
@@ -88,7 +88,7 @@ export default function PublicProfilePage() {
       }
       let memberData: Member | null = null;
       const linkedPerson = person;
-      if (!linkedPerson) {
+      if (linkedPerson && user) { const { data: protectedLinks } = await supabase.rpc("get_reviewed_person_social_links", { p_slug: slug }); if (protectedLinks) linkedPerson.social_links = protectedLinks; }\n      if (!linkedPerson) {
         const { data: memberResult, error: memberError } = await supabase.rpc("get_member_public_profile", { p_slug: slug });
         const found = Array.isArray(memberResult) ? memberResult[0] : memberResult;
         if (memberError || !found) {
