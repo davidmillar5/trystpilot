@@ -80,7 +80,7 @@ export default function Home() {
         p_body: reviewBody
       });
       if (error) throw error;
-      const matchResult = submissionResult as { public_slug?: string; potential_match_found?: boolean; previous_review_count?: number; profile_is_public?: boolean } | null;
+      const matchResult = submissionResult as { public_slug?: string; potential_match_found?: boolean; previous_review_count?: number; profile_is_public?: boolean; auto_approved?: boolean } | null;
       setSubmissionMatch(matchResult?.potential_match_found && matchResult.public_slug ? { public_slug: matchResult.public_slug, previous_review_count: Number(matchResult.previous_review_count || 0), profile_is_public: !!matchResult.profile_is_public } : null);
       setSubmissionAutoApproved(!!matchResult?.auto_approved);
       setSubmitted(true);
