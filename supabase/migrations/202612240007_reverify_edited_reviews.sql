@@ -126,7 +126,7 @@ create or replace function public.member_update_own_pending_review(
 language plpgsql
 security definer
 set search_path = public
-as $
+as $member$
 begin
   if auth.uid() is null then raise exception 'Please sign in to edit your review.'; end if;
   if p_category not in ('Dating','Relationships','Casual & Hookups') then raise exception 'Choose a valid experience category.'; end if;
@@ -151,7 +151,7 @@ begin
     raise exception 'Only your own pending or rejected reviews can be edited here. Published reviews must use the correction request process.';
   end if;
 end;
-$;
+$member$;
 revoke all on function public.member_update_own_pending_review(uuid,text,integer,text,text) from public, anon;
 grant execute on function public.member_update_own_pending_review(uuid,text,integer,text,text) to authenticated;
 
