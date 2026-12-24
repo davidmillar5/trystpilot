@@ -47,6 +47,7 @@ export default function PublicProfilePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showReview, setShowReview] = useState(false);
+  const [isOwnProfile, setIsOwnProfile] = useState(false);
   const [category, setCategory] = useState("Dating");
   const [rating, setRating] = useState("5");
   const [headline, setHeadline] = useState("");
@@ -66,6 +67,15 @@ export default function PublicProfilePage() {
     async function load() {
       setLoading(true);
       const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      let viewingOwnProfile = false;
+      if (user) {
+        const { data: ownMemberProfile } = await supabase.from("member_profiles").select("public_slug").eq("id", user.id).maybeSingle();
+        if (ownMemberProfile?.public_slug) {
+          const { data: ownCanonicalSlug } = await supabase.rpc("get_member_canonical_profile_slug", { p_member_slug: ownMemberProfile.public_slug });
+          viewingOwnProfile = (ownCanonicalSlug || ownMemberProfile.public_slug) === slug;
+        }
+      }
       const { data: person, error: personError } = await supabase
         .from("reviewed_people")
         .select("id,public_first_name,town,public_slug,display_age,biography,interests,avatar_path,social_links,claim_status")
@@ -114,6 +124,7 @@ export default function PublicProfilePage() {
         : Promise.resolve({ data: [], error: null });
       const [{ data: published, error: reviewError }, { data: authored, error: authoredError }, { data: claimedGallery, error: claimedGalleryError }, { data: memberGallery, error: memberGalleryError }] = await Promise.all([publishedRequest, authoredRequest, claimedGalleryRequest, memberGalleryRequest]);
       if (!active) return;
+      setIsOwnProfile(viewingOwnProfile);
       setProfile(linkedPerson as Profile | null);
       setMember(memberData);
       setReviews((published || []) as Review[]);
@@ -174,6 +185,7 @@ export default function PublicProfilePage() {
 
   async function submitReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isOwnProfile) { setMessage("You cannot leave feedback on your own profile."); return; }
     setBusy(true); setMessage("");
     try {
       const supabase = createClient();
@@ -225,7 +237,7 @@ export default function PublicProfilePage() {
             <div><strong>{new Set(reviews.map(item => item.category)).size}</strong><span>Categories</span></div>
           </div>
           <div className="profile-page-actions">
-            {(profile || member) && <button className="primary-btn" onClick={() => { setShowReview(true); setMessage(""); }}>Leave feedback ↗</button>}
+            {(profile || member) && !isOwnProfile && <button className="primary-btn" onClick={() => { setShowReview(true); setMessage(""); }}>Leave feedback ↗</button>}
             <button className="text-btn" onClick={share}>{copied ? "Link copied ✓" : "Share profile ↗"}</button>
             <a className="text-btn" href={`https://wa.me/?text=${encodeURIComponent("View this Trystpilot profile: " + shareUrl)}`} target="_blank" rel="noreferrer">WhatsApp ↗</a>
           </div>
@@ -314,7 +326,7 @@ export default function PublicProfilePage() {
           </form>
         </section>
       </div>}
-      {showReview && (profile || member) && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowReview(false); }}>
+      {showReview && !isOwnProfile && (profile || member) && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowReview(false); }}>
         <section className="modal" role="dialog" aria-modal="true" aria-labelledby="review-title">
           <button className="modal-close" onClick={() => setShowReview(false)} aria-label="Close">×</button>
           <div className="eyebrow dark">SHARE WITH CARE</div><h2 id="review-title">Leave feedback<br/><em>{profile?.public_first_name || publicName}.</em></h2>
