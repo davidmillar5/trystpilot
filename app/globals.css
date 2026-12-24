@@ -740,9 +740,11 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 .seo-related-links a{color:var(--purple);text-decoration:underline;text-underline-offset:3px}
 
 
-/* Compact, consistent town autocomplete suggestions. */
-.town-suggestions{display:flex;flex-direction:column;margin-top:6px;max-height:220px;overflow-y:auto;border:1px solid #ded5e3;border-radius:8px;background:#fff;box-shadow:0 8px 22px rgba(35,20,42,.08)}
-.town-suggestion{display:block;width:100%;padding:10px 13px;text-align:left;background:#fff;border:0;border-bottom:1px solid #f0ebf2;color:var(--ink);font:inherit;font-size:13px;line-height:1.35;cursor:pointer;transition:background .15s ease}
+/* Town autocomplete: keep the suggestion list distinct from the helper copy below it. */
+.portal-card form>label:has(.town-suggestions){position:relative;z-index:5}
+.town-suggestions{position:relative;z-index:6;isolation:isolate;display:flex;flex-direction:column;width:100%;margin-top:8px;max-height:240px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #d9cddd;border-radius:8px;background:#fff;box-shadow:0 12px 28px rgba(35,20,42,.14)}
+.town-suggestion{position:relative;display:block;flex:0 0 auto;width:100%;min-height:44px;padding:12px 14px;text-align:left;background:#fff;border:0;border-bottom:1px solid #f0ebf2;color:#21152b;font:inherit;font-size:13px;line-height:1.4;font-weight:500;cursor:pointer;transition:background .15s ease}
+.town-suggestions+.portal-note{position:relative;z-index:0;display:block;margin:12px 0 0;padding:10px 12px;background:#f7f3f8;color:#75677d;font-size:10px;line-height:1.6}
 .town-suggestion:last-child{border-bottom:0}
 .town-suggestion:hover,.town-suggestion:focus-visible{background:#f7f3f8;outline:none}
 .member-drafts-panel .admin-panel-heading{align-items:flex-start}
