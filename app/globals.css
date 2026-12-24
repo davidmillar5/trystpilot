@@ -723,12 +723,12 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 @media(max-width:600px){.member-views-summary{align-items:flex-start;flex-direction:column}.member-views-total strong{font-size:42px}.member-views-dates{width:100%}.member-views-dates label{flex:1;min-width:0}.member-views-dates input{width:100%;min-width:0}}
 
 /* Editorial SEO guide pages */
-.seo-guide-page .legal-header{max-width:900px}
-.seo-guide-page .legal-content{max-width:860px}
-.seo-guide-page .legal-content h2{margin-top:34px}
-.seo-guide-page .legal-content h3{margin:20px 0 8px}
-.seo-guide-page .legal-content ul{padding-left:22px;line-height:1.8}
-.seo-guide-page .legal-content li{padding-left:4px;margin:6px 0}
+.seo-guide-card{max-width:900px}
+.seo-guide-card>h1{max-width:800px}
+.seo-guide-card .legal-section h2{margin-top:0}
+.seo-guide-card .legal-section h3{margin:20px 0 8px}
+.seo-guide-card .legal-section ul{padding-left:22px;line-height:1.8}
+.seo-guide-card .legal-section li{padding-left:4px;margin:6px 0}
 .seo-faq{border-top:1px solid var(--line);margin-top:44px;padding-top:20px}
 .seo-faq>div{padding:12px 0;border-bottom:1px solid var(--line)}
 .seo-faq h3{font-size:16px}
