@@ -1,5 +1,15 @@
 -- Public member profiles require a recognised town and verified email.
 alter table public.member_profiles add column if not exists town text;
+
+-- Preserve an already-published town for members previously matched to a public
+-- reviewed-person record. Members without a known town must complete onboarding.
+update public.member_profiles mp
+set town = rp.town
+from public.reviewed_people rp
+where rp.member_match_id = mp.id
+  and mp.town is null
+  and nullif(trim(rp.town), '') is not null;
+
 create index if not exists member_profiles_public_town_idx on public.member_profiles (lower(town)) where town is not null;
 
 create or replace function public.save_member_profile_with_town(
