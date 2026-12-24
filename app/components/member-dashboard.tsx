@@ -47,6 +47,20 @@ export default function MemberDashboard() {
   const [proposedRating, setProposedRating] = useState("");
   const [proposedHeadline, setProposedHeadline] = useState("");
   const [proposedBody, setProposedBody] = useState("");
+  const dateInputValue = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return year + "-" + month + "-" + day;
+  };
+  const initialEndDate = dateInputValue(new Date());
+  const initialStart = new Date();
+  initialStart.setDate(initialStart.getDate() - 29);
+  const [viewsStart, setViewsStart] = useState(dateInputValue(initialStart));
+  const [viewsEnd, setViewsEnd] = useState(initialEndDate);
+  const [profileViews, setProfileViews] = useState(0);
+  const [viewsLoading, setViewsLoading] = useState(true);
+  const [viewsError, setViewsError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -76,6 +90,31 @@ export default function MemberDashboard() {
   }, [router, supabase]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadProfileViews() {
+      setViewsLoading(true);
+      setViewsError("");
+      if (!viewsStart || !viewsEnd || viewsEnd < viewsStart) {
+        setViewsError("Choose a valid date range.");
+        setViewsLoading(false);
+        return;
+      }
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { if (active) setViewsLoading(false); return; }
+      const { data, error } = await supabase.rpc("get_my_profile_views", {
+        p_start_date: viewsStart,
+        p_end_date: viewsEnd
+      });
+      if (!active) return;
+      if (error) setViewsError(error.message);
+      else setProfileViews(Number(data || 0));
+      setViewsLoading(false);
+    }
+    void loadProfileViews();
+    return () => { active = false; };
+  }, [supabase, viewsStart, viewsEnd]);
 
   function startEdit(review: Review) {
     setEditing(review);
@@ -160,6 +199,23 @@ export default function MemberDashboard() {
         <article><span>Reviews received</span><strong>{received.length}</strong><small>Approved reviews</small></article>
         <article><span>Average rating</span><strong>{average}</strong><small>Based on approved feedback</small></article>
       </div>
+      <section className="admin-panel member-views-panel">
+        <div className="admin-panel-heading"><div><h2>Profile views</h2><p>See how many times your public profile has been viewed during a period you choose.</p></div></div>
+        <div className="member-views-summary">
+          <div className="member-views-total"><strong>{viewsLoading ? "…" : profileViews.toLocaleString("en-GB")}</strong><span>Profile views in selected period</span></div>
+          <div className="member-views-dates">
+            <label>From <input type="date" value={viewsStart} max={viewsEnd || undefined} onChange={event => setViewsStart(event.target.value)} /></label>
+            <label>To <input type="date" value={viewsEnd} min={viewsStart || undefined} max={initialEndDate} onChange={event => setViewsEnd(event.target.value)} /></label>
+          </div>
+        </div>
+        {viewsError && <p className="portal-note" role="status">{viewsError}</p>}
+        <div className="member-views-presets">
+          <button type="button" onClick={() => { const end = new Date(); const start = new Date(); start.setDate(start.getDate() - 6); setViewsStart(dateInputValue(start)); setViewsEnd(dateInputValue(end)); }}>Last 7 days</button>
+          <button type="button" onClick={() => { const end = new Date(); const start = new Date(); start.setDate(start.getDate() - 29); setViewsStart(dateInputValue(start)); setViewsEnd(dateInputValue(end)); }}>Last 30 days</button>
+          <button type="button" onClick={() => { const end = new Date(); const start = new Date(); start.setDate(start.getDate() - 89); setViewsStart(dateInputValue(start)); setViewsEnd(dateInputValue(end)); }}>Last 90 days</button>
+        </div>
+        <p className="sample-note">Your own visits are not counted. View totals are recorded without storing visitors’ names or contact details.</p>
+      </section>
       <section className="admin-panel member-quick-links">
         <div className="admin-panel-heading"><div><h2>Manage your account</h2><p>Everything you need is here. Profile extras are optional.</p></div></div>
         <div className="member-link-grid">
