@@ -80,7 +80,8 @@ export default function AccountPage() {
       const { data, error } = await supabase.rpc("save_member_profile_with_town", {
         p_display_name: displayName.trim(),
         p_mobile_number: mobile.trim(),
-        p_biography: bio.trim()
+        p_biography: bio.trim(),
+        p_town: town.trim()
       });
       if (error) throw error;
       setSlug(data);
