@@ -244,7 +244,7 @@ export default function PublicProfilePage() {
             <div><strong>{new Set(reviews.map(item => item.category)).size}</strong><span>Categories</span></div>
           </div>
           <div className="profile-page-actions">
-            {(profile || member) && !isOwnProfile && <button className="primary-btn" onClick={() => { setShowReview(true); setMessage(""); }}>Leave feedback ↗</button>}
+            {(profile || member) && !isOwnProfile && <button className="primary-btn" onClick={() => { setShowReview(true); setMessage(""); }}>Write a review ↗</button>}
             <button className="text-btn" onClick={share}>Share profile ↗</button>
             <button className="text-btn" onClick={async () => { try { await navigator.clipboard.writeText(shareUrl); setCopied(true); window.setTimeout(() => setCopied(false), 2500); } catch { setCopied(false); } }}>{copied ? "Profile link copied ✓" : "Copy profile link"}</button>
           </div>
