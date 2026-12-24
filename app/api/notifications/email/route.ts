@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
     `${base}/rest/v1/member_notifications?id=eq.${notificationId}&email_status=eq.pending`,
     {
       method: "PATCH",
-      headers: { ...headers, Prefer: "return=minimal" },
+      headers: { ...headers, Prefer: "return=representation" },
       body: JSON.stringify({ email_status: "sending", email_error: null })
     }
   );
@@ -80,13 +80,8 @@ export async function POST(request: NextRequest) {
     console.error("Could not claim email notification:", await claimResponse.text());
     return json({ error: "Could not queue email" }, 502);
   }
-  // PostgREST returns no body for minimal updates; re-read to confirm this request claimed it.
-  const checkResponse = await fetch(
-    `${base}/rest/v1/member_notifications?id=eq.${notificationId}&select=email_status`,
-    { headers, cache: "no-store" }
-  );
-  const checkRows = await checkResponse.json() as { email_status: string }[];
-  if (checkRows[0]?.email_status !== "sending") return json({ ok: true, already_processing: true });
+  const claimedRows = await claimResponse.json() as { id: string }[];
+  if (!claimedRows.length) return json({ ok: true, already_processing: true });
 
   const userResponse = await fetch(
     `${base}/auth/v1/admin/users/${notification.user_id}`,
