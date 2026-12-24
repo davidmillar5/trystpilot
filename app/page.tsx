@@ -49,7 +49,9 @@ export default function Home() {
   const [reviewRating, setReviewRating] = useState("5");
   const [reviewHeadline, setReviewHeadline] = useState("");
   const [reviewBody, setReviewBody] = useState("");
-  const [submissionMessage, setSubmissionMessage] = useState("");\n  const [duplicateWarning, setDuplicateWarning] = useState<{count:number}|null>(null);\n  const [duplicateAcknowledged, setDuplicateAcknowledged] = useState(false);
+  const [submissionMessage, setSubmissionMessage] = useState("");
+  const [duplicateWarning, setDuplicateWarning] = useState<{count:number}|null>(null);
+  const [duplicateAcknowledged, setDuplicateAcknowledged] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [showClaim, setShowClaim] = useState(false);
   const [publishedReviews, setPublishedReviews] = useState<any[]>([]);
@@ -140,7 +142,9 @@ export default function Home() {
       await supabase.from("review_drafts").delete().eq("author_id", user.id);
       const matchResult = submissionResult as { person_id?: string; public_slug?: string; potential_match_found?: boolean; previous_review_count?: number; profile_is_public?: boolean; auto_approved?: boolean } | null;
       setSubmissionMatch(matchResult?.potential_match_found && matchResult.public_slug ? { public_slug: matchResult.public_slug, previous_review_count: Number(matchResult.previous_review_count || 0), profile_is_public: !!matchResult.profile_is_public } : null);
-      if (duplicateAcknowledged && matchResult?.person_id) { const { error: flagError } = await supabase.rpc("mark_latest_review_potential_duplicate", { p_person_id: matchResult.person_id }); if (flagError) throw flagError; }\n      setSubmissionAutoApproved(!!matchResult?.auto_approved && !duplicateAcknowledged);\n      setDuplicateWarning(null); setDuplicateAcknowledged(false);
+      if (duplicateAcknowledged && matchResult?.person_id) { const { error: flagError } = await supabase.rpc("mark_latest_review_potential_duplicate", { p_person_id: matchResult.person_id }); if (flagError) throw flagError; }
+      setSubmissionAutoApproved(!!matchResult?.auto_approved && !duplicateAcknowledged);
+      setDuplicateWarning(null); setDuplicateAcknowledged(false);
       setSubmitted(true);
       if (matchResult?.auto_approved) await loadPublishedReviews();
       setPersonFirstName(""); setPersonTown(""); setPersonMobile(""); setPersonGender(""); setReviewHeadline(""); setReviewBody("");
