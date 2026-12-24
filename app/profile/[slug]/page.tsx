@@ -163,7 +163,7 @@ export default function PublicProfilePage() {
   async function share() {
     try {
       if (navigator.share) await navigator.share({ title: publicName + " | Trystpilot", text: "View this Trystpilot profile", url: shareUrl });
-      else { await navigator.clipboard.writeText(shareUrl); setCopied(true); }
+      else { await navigator.clipboard.writeText(shareUrl); }
     } catch { /* The visitor may dismiss the share sheet. */ }
   }
 
@@ -238,8 +238,8 @@ export default function PublicProfilePage() {
           </div>
           <div className="profile-page-actions">
             {(profile || member) && !isOwnProfile && <button className="primary-btn" onClick={() => { setShowReview(true); setMessage(""); }}>Leave feedback ↗</button>}
-            <button className="text-btn" onClick={share}>{copied ? "Link copied ✓" : "Share profile ↗"}</button>
-            <a className="text-btn" href={`https://wa.me/?text=${encodeURIComponent("View this Trystpilot profile: " + shareUrl)}`} target="_blank" rel="noreferrer">WhatsApp ↗</a>
+            <button className="text-btn" onClick={share}>Share profile ↗</button>
+            <button className="text-btn" onClick={async () => { try { await navigator.clipboard.writeText(shareUrl); setCopied(true); window.setTimeout(() => setCopied(false), 2500); } catch { setCopied(false); } }}>{copied ? "Profile link copied ✓" : "Copy profile link"}</button>
           </div>
         </section>
 
