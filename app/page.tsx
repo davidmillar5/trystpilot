@@ -49,7 +49,7 @@ export default function Home() {
   const [reviewRating, setReviewRating] = useState("5");
   const [reviewHeadline, setReviewHeadline] = useState("");
   const [reviewBody, setReviewBody] = useState("");
-  const [submissionMessage, setSubmissionMessage] = useState("");
+  const [submissionMessage, setSubmissionMessage] = useState("");\n  const [duplicateWarning, setDuplicateWarning] = useState<{count:number}|null>(null);\n  const [duplicateAcknowledged, setDuplicateAcknowledged] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [showClaim, setShowClaim] = useState(false);
   const [publishedReviews, setPublishedReviews] = useState<any[]>([]);
@@ -116,6 +116,12 @@ export default function Home() {
         setSubmissionMessage("Your review has been saved securely in Drafts. Complete your member profile, then return to your dashboard to view it.");
         return;
       }
+      if (!duplicateAcknowledged) {
+        const { data: duplicateCheck, error: duplicateError } = await supabase.rpc("check_potential_duplicate", { p_mobile_number: personMobile.trim() });
+        if (duplicateError) throw duplicateError;
+        const duplicate = Array.isArray(duplicateCheck) ? duplicateCheck[0] : duplicateCheck;
+        if (duplicate?.matched) { setDuplicateWarning({ count: Number(duplicate.previous_review_count || 0) }); return; }
+      }
       const locationResponse = personTown.trim() ? await fetch(`/api/geocode?q=${encodeURIComponent(personTown.trim())}`) : null;
       const location = locationResponse?.ok ? await locationResponse.json() : null;
       const { data: submissionResult, error } = await supabase.rpc("submit_experience", {
@@ -132,9 +138,9 @@ export default function Home() {
       });
       if (error) throw error;
       await supabase.from("review_drafts").delete().eq("author_id", user.id);
-      const matchResult = submissionResult as { public_slug?: string; potential_match_found?: boolean; previous_review_count?: number; profile_is_public?: boolean; auto_approved?: boolean } | null;
+      const matchResult = submissionResult as { person_id?: string; public_slug?: string; potential_match_found?: boolean; previous_review_count?: number; profile_is_public?: boolean; auto_approved?: boolean } | null;
       setSubmissionMatch(matchResult?.potential_match_found && matchResult.public_slug ? { public_slug: matchResult.public_slug, previous_review_count: Number(matchResult.previous_review_count || 0), profile_is_public: !!matchResult.profile_is_public } : null);
-      setSubmissionAutoApproved(!!matchResult?.auto_approved);
+      if (duplicateAcknowledged && matchResult?.person_id) { const { error: flagError } = await supabase.rpc("mark_latest_review_potential_duplicate", { p_person_id: matchResult.person_id }); if (flagError) throw flagError; }\n      setSubmissionAutoApproved(!!matchResult?.auto_approved && !duplicateAcknowledged);\n      setDuplicateWarning(null); setDuplicateAcknowledged(false);
       setSubmitted(true);
       if (matchResult?.auto_approved) await loadPublishedReviews();
       setPersonFirstName(""); setPersonTown(""); setPersonMobile(""); setPersonGender(""); setReviewHeadline(""); setReviewBody("");
@@ -291,7 +297,7 @@ export default function Home() {
 
       <section className="reviews-section" id="reviews">
         <div className="section-heading"><div><div className="eyebrow dark"><span className="eyebrow-line" /> THE COMMUNITY JOURNAL</div><h2>Experiences worth<br /><em>learning from.</em></h2></div><p>Every story is a perspective, not a verdict. Browse thoughtful accounts shared to help others navigate modern relationships.</p></div>
-        <div className="search-wrap"><span>⌕</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search experiences, topics or themes..." aria-label="Search experiences" /></div>
+        <div className="search-wrap"><span>⌕</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search experiences, topics, themes or towns..." aria-label="Search experiences" /></div>
         <div className="advanced-search-toggle"><button className="text-btn" onClick={() => setAdvancedOpen(v => !v)}>{advancedOpen ? "− Hide" : "+ Advanced"} search options</button></div>
         {advancedOpen && <div className="advanced-search-panel">
           <label>First name<input value={searchFirstName} onChange={e => setSearchFirstName(e.target.value)} placeholder="Search by first name" maxLength={40} /></label>
