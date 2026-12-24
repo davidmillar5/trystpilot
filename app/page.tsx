@@ -60,7 +60,7 @@ export default function Home() {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("reviewed_people")
-      .select("public_slug,reviews!inner(id,category,rating,headline,body,created_at,reviewer_display_name,reviewer_is_anonymous,reviewer_profile_slug)")
+      .select("public_slug,public_first_name,reviews!inner(id,category,rating,headline,body,created_at,reviewer_display_name,reviewer_is_anonymous,reviewer_profile_slug)")
       .eq("publication_status", "approved")
       .eq("reviews.status", "approved")
       .order("created_at", { foreignTable: "reviews", ascending: false })
@@ -73,6 +73,7 @@ export default function Home() {
       (person.reviews || []).map((review: any) => ({
         id: review.id,
         publicSlug: person.public_slug,
+        reviewedPersonFirstName: person.public_first_name,
         category: review.category,
         rating: String(review.rating),
         title: review.headline,
@@ -317,7 +318,7 @@ export default function Home() {
         </div>}
         {hasSearched && <div className="live-search-results"><h3>Search results</h3>{searchMessage && <p>{searchMessage}</p>}{liveResults.map(person => <article key={person.id}><div><strong>{person.public_first_name}</strong><span>{person.town}{person.gender ? ` · ${person.gender}` : ""}</span>{person.email_verified && <small className="claimed-pill">✓ Verified Account</small>}</div>{person.reviews?.map((review:any) => <div key={review.id}><p><b>{categoryLabel(review.category)} · {review.rating}/5</b> — {review.headline}<br />{review.body}</p><a className="review-report-link" href={`/profile/${person.public_slug}?report=${review.id}`}>Report this review ↗</a></div>)}<a href={`/profile/${person.public_slug}`}>View profile ↗</a></article>)}</div>}
         <div className="filters">{categories.map(item => <button key={item} className={category === item ? "filter active" : "filter"} onClick={() => setCategory(item)}>{categoryLabel(item)}</button>)}</div>
-        <div className="review-grid">{visible.map((item: any) => <article className="review-card" key={item.id || item.title}><div className="card-top"><span className="card-category">{categoryLabel(item.category)}</span><span className="card-date">{item.date}</span></div><div className="rating"><strong>{item.rating}</strong><StarRating score={Number(item.rating)} /><span className={`rating-flag ${ratingFlagTone(item.rating)}`} role="img" aria-label={ratingFlagLabel(item.rating)} title={ratingFlagLabel(item.rating)}>⚑︎</span></div><h3>{item.title}</h3><p>{item.body}</p><div className="card-bottom"><span className="topic-tag">{item.tag}</span>{item.isExample ? <span className="read-more">Example story</span> : <a className="read-more" href={`/profile/${item.publicSlug}`}>View profile ↗</a>}</div>{!item.isExample && <div className="reviewer-byline">Reviewed by {item.reviewerIsAnonymous || !item.reviewerDisplayName ? <span>an anonymous member</span> : item.reviewerProfileSlug ? <a href={`/profile/${item.reviewerProfileSlug}`}>{item.reviewerDisplayName}</a> : <span>{item.reviewerDisplayName}</span>}</div>}</article>)}</div>
+        <div className="review-grid">{visible.map((item: any) => <article className="review-card" key={item.id || item.title}><div className="card-top"><span className="card-category">{categoryLabel(item.category)}</span><span className="card-date">{item.date}</span></div>{!item.isExample && <div className="review-subject">Review about <strong>{item.reviewedPersonFirstName || "Trystpilot member"}</strong></div>}<div className="rating"><strong>{item.rating}</strong><StarRating score={Number(item.rating)} /><span className={`rating-flag ${ratingFlagTone(item.rating)}`} role="img" aria-label={ratingFlagLabel(item.rating)} title={ratingFlagLabel(item.rating)}>⚑︎</span></div><h3>{item.title}</h3><p>{item.body}</p><div className="card-bottom"><span className="topic-tag">{item.tag}</span>{item.isExample ? <span className="read-more">Example story</span> : <a className="read-more" href={`/profile/${item.publicSlug}`}>View profile ↗</a>}</div>{!item.isExample && <div className="reviewer-byline">Reviewed by {item.reviewerIsAnonymous || !item.reviewerDisplayName ? <span>an anonymous member</span> : item.reviewerProfileSlug ? <a href={`/profile/${item.reviewerProfileSlug}`}>{item.reviewerDisplayName}</a> : <span>{item.reviewerDisplayName}</span>}</div>}</article>)}</div>
         {visible.length === 0 && <p className="empty">No experiences match that search. Try another term or category.</p>}
         {publishedReviews.length < 3 && <p className="sample-note">Illustrative examples remain here until more community reviews are published.</p>}
       </section>
