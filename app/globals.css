@@ -755,3 +755,5 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 .reviewer-byline{margin-top:13px;padding-top:10px;border-top:1px solid #f0ebf2;font-size:11px;color:#817587;line-height:1.5}
 .reviewer-byline a{color:#79528d;font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .reviewer-byline a:hover{color:#56356a}
+
+.review-subject{margin-top:12px;font-size:11px;color:#817587;line-height:1.5}.review-subject strong{color:#493653;font-weight:700}
