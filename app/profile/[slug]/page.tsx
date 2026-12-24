@@ -17,7 +17,7 @@ type Profile = {
   social_links: Record<string, string> | null;
   claim_status: string;
 };
-type Member = { display_name: string; biography: string; avatar_path: string | null; contribution_count: number; contributor_badge: string | null; interests: string[] | null; social_links: Record<string, string> | null; age: number | null; hide_age: boolean };
+type Member = { display_name: string; biography: string; avatar_path: string | null; contribution_count: number; contributor_badge: string | null; interests: string[] | null; social_links: Record<string, string> | null; age: number | null; hide_age: boolean; town: string; email_verified: boolean };
 type Contribution = { id: string; category: string; rating: number; headline: string; body: string; created_at: string; reviewed_person_first_name: string | null; reviewed_person_town: string | null; reviewed_person_slug: string | null };
 type Review = {
   id: string;
@@ -227,8 +227,8 @@ export default function PublicProfilePage() {
         <section className="profile-page-heading">
           <div className="profile-feature-top">
             <button type="button" className={"profile-avatar" + (photoUrl ? " profile-avatar-clickable" : "")} onClick={() => photoUrl && setShowAvatarLightbox(true)} aria-label={photoUrl ? "Enlarge profile picture" : "Profile initial"}>{photoUrl ? <img src={photoUrl} alt={publicName + "'s profile"} /> : publicName.slice(0, 1)}</button>
-            <div className="profile-feature-name"><h1>{publicName}{member ? (member.age !== null ? ", " + member.age : "") : (profile?.display_age ? ", " + profile.display_age : "")}</h1><span>{profile?.town || "Trystpilot member"}</span></div>
-            {member?.contributor_badge && <span className="claimed-pill">✦ {member.contributor_badge}</span>}
+            <div className="profile-feature-name"><h1>{publicName}{member ? (member.age !== null ? ", " + member.age : "") : (profile?.display_age ? ", " + profile.display_age : "")}</h1><span>{member?.town || profile?.town || "Trystpilot member"}</span></div>
+            {member?.email_verified && <span className="claimed-pill">✓ Verified Account</span>}{member?.contributor_badge && <span className="claimed-pill">✦ {member.contributor_badge}</span>}
             {isOwnProfile && <Link href="/account/profile" className="profile-edit-shortcut">✎ Edit profile</Link>}
             {!member && profile?.claim_status === "claimed" && <span className="claimed-pill">✓ Claimed profile</span>}
           </div>
