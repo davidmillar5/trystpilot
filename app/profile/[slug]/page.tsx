@@ -228,6 +228,7 @@ export default function PublicProfilePage() {
             <button type="button" className={"profile-avatar" + (photoUrl ? " profile-avatar-clickable" : "")} onClick={() => photoUrl && setShowAvatarLightbox(true)} aria-label={photoUrl ? "Enlarge profile picture" : "Profile initial"}>{photoUrl ? <img src={photoUrl} alt={publicName + "'s profile"} /> : publicName.slice(0, 1)}</button>
             <div className="profile-feature-name"><h1>{publicName}{member ? (member.age !== null ? ", " + member.age : "") : (profile?.display_age ? ", " + profile.display_age : "")}</h1><span>{profile?.town || "Trystpilot member"}</span></div>
             {member?.contributor_badge && <span className="claimed-pill">✦ {member.contributor_badge}</span>}
+            {isOwnProfile && <Link href="/account/profile" className="profile-edit-shortcut">✎ Edit profile</Link>}
             {!member && profile?.claim_status === "claimed" && <span className="claimed-pill">✓ Claimed profile</span>}
           </div>
           {member && <p className="portal-note">{member.contribution_count} approved reviews given{member.contributor_badge ? " · " + member.contributor_badge : " · New contributor"}</p>}
