@@ -10,22 +10,28 @@ export default function SeoGuide({
   ctaTitle: string; ctaText: string; ctaHref?: string; ctaLabel?: string;
 }) {
   return (
-    <main className="legal-page seo-guide-page">
-      <header className="legal-header">
-        <Link href="/" className="legal-back">← Trystpilot home</Link>
+    <main className="portal-page seo-guide-page">
+      <header className="portal-header">
+        <Link href="/"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" /></Link>
+        <Link href="/">Back to home ↗</Link>
+      </header>
+      <article className="portal-card portal-wide legal-card seo-guide-card">
         <div className="eyebrow dark">{eyebrow}</div>
         <h1>{title}</h1>
         <p className="legal-intro">{intro}</p>
-      </header>
-      <article className="legal-content">
-        {sections.map((section) => (
-          <section key={section.heading}>
+        <nav className="legal-toc" aria-label="On this page">
+          <strong>On this page</strong>
+          {sections.map((section, index) => <a key={section.heading} href={`#guide-section-${index + 1}`}>{section.heading}</a>)}
+          {faqs?.length ? <a href="#guide-faq">Frequently asked questions</a> : null}
+        </nav>
+        {sections.map((section, index) => (
+          <section className="legal-section" id={`guide-section-${index + 1}`} key={section.heading}>
             <h2>{section.heading}</h2>
-            {section.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+            {section.paragraphs.map((paragraph, paragraphIndex) => <p key={paragraphIndex}>{paragraph}</p>)}
             {section.bullets && <ul>{section.bullets.map((item) => <li key={item}>{item}</li>)}</ul>}
           </section>
         ))}
-        {faqs?.length ? <section className="seo-faq"><h2>Frequently asked questions</h2>{faqs.map((faq) => <div key={faq.question}><h3>{faq.question}</h3><p>{faq.answer}</p></div>)}</section> : null}
+        {faqs?.length ? <section className="legal-section seo-faq" id="guide-faq"><h2>Frequently asked questions</h2>{faqs.map((faq) => <div key={faq.question}><h3>{faq.question}</h3><p>{faq.answer}</p></div>)}</section> : null}
         <section className="seo-guide-cta">
           <h2>{ctaTitle}</h2><p>{ctaText}</p><Link className="primary-btn" href={ctaHref}>{ctaLabel} ↗</Link>
         </section>
