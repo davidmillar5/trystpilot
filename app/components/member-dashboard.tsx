@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import MemberNotifications from "@/app/components/member-notifications";
 
 type Review = {
   id: string;
@@ -146,7 +147,7 @@ export default function MemberDashboard() {
   return <main className="admin-page member-dashboard">
     <header className="portal-header">
       <Link href="/"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" /></Link>
-      <div className="member-dashboard-nav"><span>YOUR ACCOUNT</span><button type="button" onClick={signOut}>Sign out</button></div>
+      <div className="member-dashboard-nav"><span>YOUR ACCOUNT</span><MemberNotifications /><button type="button" onClick={signOut}>Sign out</button></div>
     </header>
     <div className="admin-main">
       <div className="admin-welcome">
