@@ -721,3 +721,20 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 .member-views-presets button{border:1px solid #e4d9e9;background:#f7f3f8;color:var(--purple);padding:8px 12px;border-radius:20px;font-size:10px;font-weight:700;cursor:pointer}
 .member-views-presets button:hover{background:#eee6f3}
 @media(max-width:600px){.member-views-summary{align-items:flex-start;flex-direction:column}.member-views-total strong{font-size:42px}.member-views-dates{width:100%}.member-views-dates label{flex:1;min-width:0}.member-views-dates input{width:100%;min-width:0}}
+
+/* Editorial SEO guide pages */
+.seo-guide-page .legal-header{max-width:900px}
+.seo-guide-page .legal-content{max-width:860px}
+.seo-guide-page .legal-content h2{margin-top:34px}
+.seo-guide-page .legal-content h3{margin:20px 0 8px}
+.seo-guide-page .legal-content ul{padding-left:22px;line-height:1.8}
+.seo-guide-page .legal-content li{padding-left:4px;margin:6px 0}
+.seo-faq{border-top:1px solid var(--line);margin-top:44px;padding-top:20px}
+.seo-faq>div{padding:12px 0;border-bottom:1px solid var(--line)}
+.seo-faq h3{font-size:16px}
+.seo-guide-cta{margin:44px 0;padding:28px;border-radius:8px;background:#f7f3f8}
+.seo-guide-cta h2{margin-top:0!important}
+.seo-guide-cta .primary-btn{display:inline-flex;text-decoration:none;margin-top:10px}
+.seo-related-links{border-top:1px solid var(--line);padding-top:20px;margin-top:36px}
+.seo-related-links ul{display:flex;flex-wrap:wrap;gap:10px 22px;padding:0!important;list-style:none}
+.seo-related-links a{color:var(--purple);text-decoration:underline;text-underline-offset:3px}
