@@ -63,7 +63,7 @@ revoke all on function public.dispatch_member_notification_email() from public, 
 -- Use a clear subject/title for new reviews received by profile owners.
 create or replace function public.notify_review_status_change()
 returns trigger language plpgsql security definer set search_path = public
-as $
+as $function$
 declare
   v_owner_id uuid;
   v_slug text;
@@ -100,7 +100,7 @@ begin
   end if;
   return new;
 end;
-$;
+$function$;
 
 -- Make the subject explicit for profile owners receiving a new review.
 update public.member_notifications
