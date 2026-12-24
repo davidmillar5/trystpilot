@@ -8,6 +8,9 @@ import { createClient } from "@/lib/supabase/client";
 export default function AccountPage() {
   const router = useRouter();
   const [displayName, setDisplayName] = useState("");
+  const [town, setTown] = useState("");
+  const [townSuggestions, setTownSuggestions] = useState<string[]>([]);
+  const [townSelected, setTownSelected] = useState(false);
   const [mobile, setMobile] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [hideAge, setHideAge] = useState(false);
@@ -30,7 +33,7 @@ export default function AccountPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.replace("/account/login?next=/account"); return; }
       const { data: member } = await supabase.from("member_profiles")
-        .select("display_name,public_slug,biography,interests,social_links,avatar_path,hide_age").eq("id", user.id).maybeSingle();
+        .select("display_name,public_slug,biography,interests,social_links,avatar_path,hide_age,town").eq("id", user.id).maybeSingle();
       const { data: contact } = await supabase.from("member_profile_private")
         .select("mobile_number,date_of_birth").eq("user_id", user.id).maybeSingle();
       const { data: canonicalSlug } = member?.public_slug
@@ -40,6 +43,8 @@ export default function AccountPage() {
       if (!active) return;
       const links = member?.social_links || {};
       setDisplayName(member?.display_name || user.user_metadata?.display_name || "");
+      setTown(member?.town || "");
+      setTownSelected(!!member?.town);
       setSlug(canonicalSlug || member?.public_slug || "");
       setBio(member?.biography || "");
       setInterests((member?.interests || []).join(", "));
@@ -58,11 +63,21 @@ export default function AccountPage() {
     return () => { active = false; };
   }, [router]);
 
+  useEffect(() => {
+    if (town.trim().length < 2 || townSelected) { setTownSuggestions([]); return; }
+    const timer = setTimeout(async () => {
+      try { const response = await fetch("/api/towns?q=" + encodeURIComponent(town.trim())); const data = await response.json(); setTownSuggestions(Array.isArray(data.suggestions) ? data.suggestions : []); }
+      catch { setTownSuggestions([]); }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [town, townSelected]);
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage("");
+    if (!townSelected || !town.trim()) { setMessage("Please choose your town or city from the suggestions."); setBusy(false); return; }
     try {
       const supabase = createClient();
-      const { data, error } = await supabase.rpc("save_member_profile", {
+      const { data, error } = await supabase.rpc("save_member_profile_with_town", {
         p_display_name: displayName.trim(),
         p_mobile_number: mobile.trim(),
         p_biography: bio.trim()
@@ -129,9 +144,10 @@ export default function AccountPage() {
     <section className="portal-card portal-wide">
       <div className="eyebrow dark">BUILD YOUR PROFILE</div>
       <h1>Make it<br/><em>your own.</em></h1>
-      <p>Add as much or as little as you like. Your name and mobile number are needed for review matching; your bio, interests, social links, picture and gallery are all optional. Your mobile number is never displayed publicly.</p>
+      <p>Add as much or as little as you like. Your town is shown on your public profile and used in search. You can change it whenever you move. Your mobile number remains private; your bio, interests, social links, picture and gallery are optional. Your mobile number is never displayed publicly.</p>
       <form onSubmit={save}>
         <label>Display name<input value={displayName} onChange={e=>setDisplayName(e.target.value)} required maxLength={60} autoComplete="nickname" /></label>
+        <label>Town or city (public and searchable)<input value={town} onChange={e=>{setTown(e.target.value);setTownSelected(false);}} required autoComplete="off" placeholder="Start typing your town or village" />{townSuggestions.length > 0 && <div role="listbox" style={{border:"1px solid #ded5e3",borderRadius:10,marginTop:6,overflow:"hidden"}}>{townSuggestions.map(value=><button key={value} type="button" role="option" onClick={()=>{setTown(value);setTownSelected(true);setTownSuggestions([]);}} style={{display:"block",width:"100%",textAlign:"left",padding:"10px 12px",background:"white",border:0,borderBottom:"1px solid #eee"}}>{value}</button>)}</div>}<span className="portal-note">Select a suggested UK place. You can change this whenever you move.</span></label>
         <label>Mobile number<input type="tel" value={mobile} onChange={e=>setMobile(e.target.value)} required autoComplete="tel" placeholder="e.g. 07700 900123" /></label>
         <label className="portal-consent"><input type="checkbox" required/><span>I confirm this is my mobile number and understand it will be used privately for review matching.</span></label><p className="portal-note">No SMS is sent at this stage. This self-confirmation is not independent proof of identity or ownership.</p>
         <div className="profile-onboarding-subhead"><h2>Date of birth</h2><p>Optional. Your age is calculated automatically and your full date of birth is never shown publicly.</p></div>
