@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
-const siteUrl = "https://trystpilot.co.uk";
+const siteUrl = "https://www.trystpilot.co.uk";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     default: "Trystpilot | Dating & Relationship Experiences",
     template: "%s | Trystpilot"
   },
-  description: "Read and share first-hand dating, relationship and casual connection experiences. Explore public profiles and thoughtful reviews to make more informed decisions.",
+  description: "Read and share first-hand dating and relationship experiences. Explore public profiles and thoughtful reviews to make informed decisions.",
   applicationName: "Trystpilot",
   openGraph: {
     type: "website",
