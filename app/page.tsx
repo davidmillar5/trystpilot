@@ -87,6 +87,8 @@ export default function Home() {
 
   useEffect(() => {
     loadPublishedReviews();
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("review") === "1") setShowForm(true);
   }, []);
 
   async function submitReview(event: FormEvent<HTMLFormElement>) {
