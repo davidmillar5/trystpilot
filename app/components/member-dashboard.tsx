@@ -34,7 +34,8 @@ export default function MemberDashboard() {
   const [given, setGiven] = useState<Review[]>([]);
   const [received, setReceived] = useState<ReceivedReview[]>([]);
   const [amendments, setAmendments] = useState<MemberAmendment[]>([]);
-  const [draft, setDraft] = useState<ReviewDraft | null>(null);\n  const [draftEditing, setDraftEditing] = useState(false);
+  const [draft, setDraft] = useState<ReviewDraft | null>(null);
+  const [draftEditing, setDraftEditing] = useState(false);
   const [notice, setNotice] = useState("");
   const [tab, setTab] = useState<"given" | "received">("given");
   const [editing, setEditing] = useState<Review | null>(null);
