@@ -31,7 +31,8 @@ const moderationReasonLabels:Record<string,string>={
 const moderationReasons=(review:Review)=>{
  const reasons=(review.moderation_note||"").split(";").map(value=>value.trim()).filter(Boolean);
  if(review.potential_duplicate) reasons.unshift("Potential duplicate · Same target mobile number");
- return [...new Set(reasons.map(reason=>moderationReasonLabels[reason]||reason))];
+ const labels=reasons.map(reason=>moderationReasonLabels[reason]||reason);
+ return labels.filter((reason,index)=>labels.indexOf(reason)===index);
 };
 const issueLabel=(value:string)=>({changed_email:"Changed email",lost_mobile:"Lost mobile access",changed_mobile:"Changed mobile",lost_both:"Lost email and mobile",other:"Other"} as Record<string,string>)[value]||value;
 const panel=(title:string,description:string,count:number,children:ReactNode)=><section className="admin-panel"><div className="admin-panel-heading"><div><h2>{title}</h2><p>{description}</p></div><span className="queue-count">{count} open</span></div>{children}</section>;
