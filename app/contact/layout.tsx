@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     type: "website",
     title: "Contact Trystpilot | Trystpilot",
     description: "Contact the Trystpilot team with questions, support requests or concerns about the platform.",
-    url: "https://trystpilot.co.uk/contact"
+    url: "https://www.trystpilot.co.uk/contact"
   }
 };
 
