@@ -202,6 +202,10 @@ export default function MemberDashboard() {
       </div>
       {notice && <p className="portal-note" role="status">{notice}</p>}
       {needsTown && <section className="admin-panel"><h2>Complete your public profile</h2><p>Your town or city is required for every public member profile. Add it here to make your profile visible in Trystpilot search. Your town is public, but your mobile number and email address remain private. You can change it later if you move.</p><Link className="primary-btn" href="/account/settings?onboarding=1">Add my town and complete profile ↗</Link></section>}
+      <section className="admin-panel member-review-start-panel">
+        <div className="admin-panel-heading"><div><h2>Share an experience</h2><p>Write a review about someone directly from your account. You do not need to return to the homepage.</p></div></div>
+        <Link className="primary-btn" href="/?review=1">Write a review ↗</Link>
+      </section>
       <div className="admin-metrics member-metrics">
         <article><span>Reviews given</span><strong>{given.length}</strong><small>All submission statuses</small></article>
         <article><span>Reviews received</span><strong>{received.length}</strong><small>Approved reviews</small></article>
