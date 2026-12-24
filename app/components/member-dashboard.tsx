@@ -35,6 +35,7 @@ export default function MemberDashboard() {
   const [received, setReceived] = useState<ReceivedReview[]>([]);
   const [amendments, setAmendments] = useState<MemberAmendment[]>([]);
   const [draft, setDraft] = useState<ReviewDraft | null>(null);
+  const [draftLoadError, setDraftLoadError] = useState("");
   const [draftEditing, setDraftEditing] = useState(false);
   const [notice, setNotice] = useState("");
   const [tab, setTab] = useState<"given" | "received">("given");
@@ -83,6 +84,7 @@ export default function MemberDashboard() {
     setGiven((givenResult.data || []) as Review[]);
     setAmendments((amendmentResult.data || []) as MemberAmendment[]);
     setDraft((draftResult.data || null) as ReviewDraft | null);
+    setDraftLoadError(draftResult.error?.message || "");
     const people = (peopleResult.data || []) as Person[];
     if (people.length) {
       const receivedResult = await supabase.from("reviews")
@@ -238,8 +240,9 @@ export default function MemberDashboard() {
           <Link href="/contact"><strong>Contact support</strong><span>Get help from the Trystpilot team ↗</span></Link>
         </div>
       </section>
-      {draft && <section className="admin-panel member-drafts-panel">
+      <section className="admin-panel member-drafts-panel">
         <div className="admin-panel-heading"><div><h2>Your saved draft</h2><p>This review is private and has not been submitted or published. Complete your member profile before submitting it.</p></div><span className="member-review-status">Draft</span></div>
+        {draftLoadError ? <p className="portal-note" role="alert">We couldn’t load your saved draft: {draftLoadError}. Please refresh the page or contact support if this continues.</p> : !draft ? <p className="member-empty">You don’t currently have a saved review draft. If you start a review before completing your member profile, it will be saved here automatically.</p> : <>
         <article className="member-review-card">
           <div className="member-review-meta"><span>{draft.category} · {draft.rating}/5</span><span>Saved {dateLabel(draft.updated_at)}</span></div>
           {draftEditing ? <form onSubmit={async event => { event.preventDefault(); setBusy(true); const { error } = await supabase.from("review_drafts").update({ person_first_name: draft.person_first_name.trim(), person_town: draft.person_town?.trim() || null, person_mobile: draft.person_mobile.trim(), person_gender: draft.person_gender || null, category: draft.category, rating: draft.rating, headline: draft.headline.trim(), body: draft.body.trim(), updated_at: new Date().toISOString() }).eq("id", draft.id); if (error) setNotice(error.message); else { setDraftEditing(false); setNotice("Draft updated."); await load(); } setBusy(false); }}>
@@ -261,7 +264,8 @@ export default function MemberDashboard() {
           <button type="button" disabled={busy} onClick={async()=>{ if(!window.confirm("Permanently delete this saved draft?")) return; setBusy(true); const {error}=await supabase.from("review_drafts").delete().eq("id",draft.id); if(error) setNotice(error.message); else { setDraft(null); setNotice("Draft deleted."); } setBusy(false); }}>Delete</button>
         </div>
         {needsTown && <Link className="primary-btn" href="/account/settings?onboarding=1">Complete my profile ↗</Link>}
-      </section>}
+        </>}
+      </section>
       <section className="admin-panel">
         <div className="admin-panel-heading"><div><h2>Your reviews</h2><p>Keep track of the feedback you have shared and the feedback published about you.</p></div></div>
         <div className="member-tabs">
