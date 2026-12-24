@@ -56,7 +56,7 @@ export default function PublicProfilePage() {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [reportingReviewId, setReportingReviewId] = useState<string | null>(null);
-  const [showAvatarLightbox, setShowAvatarLightbox] = useState(false);\n  const [showSocialGate, setShowSocialGate] = useState(false);\n  const [currentUser, setCurrentUser] = useState(false);
+  const [showAvatarLightbox, setShowAvatarLightbox] = useState(false);\n  const [showSocialGate, setShowSocialGate] = useState(false);\n  const [currentUser, setCurrentUser] = useState(false);\n  const [socialPresence, setSocialPresence] = useState<Record<string, boolean>>({});
   const [reportReason, setReportReason] = useState("False or misleading information");
   const [reportDetails, setReportDetails] = useState("");
   const [reportMessage, setReportMessage] = useState("");
@@ -88,7 +88,7 @@ export default function PublicProfilePage() {
       }
       let memberData: Member | null = null;
       const linkedPerson = person;
-      if (linkedPerson && user) { const { data: protectedLinks } = await supabase.rpc("get_reviewed_person_social_links", { p_slug: slug }); if (protectedLinks) linkedPerson.social_links = protectedLinks; }\n      if (!linkedPerson) {
+      const { data: presence } = await supabase.rpc("get_profile_social_link_presence", { p_slug: slug }); if (active && presence) setSocialPresence(presence as Record<string, boolean>);\n      if (linkedPerson && user) { const { data: protectedLinks } = await supabase.rpc("get_reviewed_person_social_links", { p_slug: slug }); if (protectedLinks) linkedPerson.social_links = protectedLinks; }\n      if (!linkedPerson) {
         const { data: memberResult, error: memberError } = await supabase.rpc("get_member_public_profile", { p_slug: slug });
         const found = Array.isArray(memberResult) ? memberResult[0] : memberResult;
         if (memberError || !found) {
