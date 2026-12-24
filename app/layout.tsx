@@ -11,10 +11,8 @@ export const metadata: Metadata = {
   },
   description: "Read and share first-hand dating, relationship and casual connection experiences. Explore public profiles and thoughtful reviews to make more informed decisions.",
   applicationName: "Trystpilot",
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
-    url: siteUrl,
     siteName: "Trystpilot",
     title: "Trystpilot | Dating & Relationship Experiences",
     description: "Real experiences. Better decisions. Read and share first-hand perspectives about dating and relationships.",
