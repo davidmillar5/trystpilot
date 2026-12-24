@@ -124,6 +124,7 @@ export default function PublicProfilePage() {
         : Promise.resolve({ data: [], error: null });
       const [{ data: published, error: reviewError }, { data: authored, error: authoredError }, { data: claimedGallery, error: claimedGalleryError }, { data: memberGallery, error: memberGalleryError }] = await Promise.all([publishedRequest, authoredRequest, claimedGalleryRequest, memberGalleryRequest]);
       if (!active) return;
+      if (linkedPerson || memberData) void supabase.rpc("record_public_profile_view", { p_slug: slug });
       setIsOwnProfile(viewingOwnProfile);
       setProfile(linkedPerson as Profile | null);
       setMember(memberData);
