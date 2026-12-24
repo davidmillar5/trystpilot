@@ -160,7 +160,7 @@ export default function Home() {
       }
       // Include verified member accounts independently of review records, including
       // members who have not received any reviews yet.
-      if (!centre && !searchGender) {
+      if (!searchGender) {
         const { data: memberMatches, error: memberError } = await supabase.rpc("search_public_member_profiles", {
           p_name: searchFirstName.trim() || null,
           p_town: searchArea.trim() || null
@@ -168,6 +168,7 @@ export default function Home() {
         if (memberError) throw memberError;
         const existingSlugs = new Set(matches.map((person: any) => person.public_slug));
         const memberOnly = (memberMatches || [])
+          .filter((member: any) => !centre || member.town.toLowerCase().includes(searchArea.trim().toLowerCase()))
           .filter((member: any) => !existingSlugs.has(member.public_slug))
           .map((member: any) => ({
             id: "member-" + member.public_slug,
