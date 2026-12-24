@@ -738,3 +738,12 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 .seo-related-links{border-top:1px solid var(--line);padding-top:20px;margin-top:36px}
 .seo-related-links ul{display:flex;flex-wrap:wrap;gap:10px 22px;padding:0!important;list-style:none}
 .seo-related-links a{color:var(--purple);text-decoration:underline;text-underline-offset:3px}
+
+
+/* Compact, consistent town autocomplete suggestions. */
+.town-suggestions{display:flex;flex-direction:column;margin-top:6px;max-height:220px;overflow-y:auto;border:1px solid #ded5e3;border-radius:8px;background:#fff;box-shadow:0 8px 22px rgba(35,20,42,.08)}
+.town-suggestion{display:block;width:100%;padding:10px 13px;text-align:left;background:#fff;border:0;border-bottom:1px solid #f0ebf2;color:var(--ink);font:inherit;font-size:13px;line-height:1.35;cursor:pointer;transition:background .15s ease}
+.town-suggestion:last-child{border-bottom:0}
+.town-suggestion:hover,.town-suggestion:focus-visible{background:#f7f3f8;outline:none}
+.member-drafts-panel .admin-panel-heading{align-items:flex-start}
+.member-drafts-panel>.primary-btn{display:inline-flex;margin-top:14px}
