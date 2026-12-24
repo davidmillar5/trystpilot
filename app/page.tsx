@@ -99,7 +99,23 @@ export default function Home() {
         return;
       }
       const { data: memberProfile } = await supabase.from("member_profiles").select("profile_completed_at").eq("id", user.id).maybeSingle();
-      if (!memberProfile?.profile_completed_at) { setSubmissionMessage("Please complete your member profile before submitting. Your review draft is still here."); return; }
+      if (!memberProfile?.profile_completed_at) {
+        const { error: draftError } = await supabase.from("review_drafts").upsert({
+          author_id: user.id,
+          person_first_name: personFirstName.trim(),
+          person_town: personTown.trim() || null,
+          person_mobile: personMobile.trim(),
+          person_gender: personGender || null,
+          category: reviewCategory,
+          rating: Number(reviewRating),
+          headline: reviewHeadline.trim(),
+          body: reviewBody.trim(),
+          updated_at: new Date().toISOString()
+        }, { onConflict: "author_id" });
+        if (draftError) throw draftError;
+        setSubmissionMessage("Your review has been saved securely in Drafts. Complete your member profile, then return to your dashboard to view it.");
+        return;
+      }
       const locationResponse = personTown.trim() ? await fetch(`/api/geocode?q=${encodeURIComponent(personTown.trim())}`) : null;
       const location = locationResponse?.ok ? await locationResponse.json() : null;
       const { data: submissionResult, error } = await supabase.rpc("submit_experience", {
@@ -115,6 +131,7 @@ export default function Home() {
         p_body: reviewBody
       });
       if (error) throw error;
+      await supabase.from("review_drafts").delete().eq("author_id", user.id);
       const matchResult = submissionResult as { public_slug?: string; potential_match_found?: boolean; previous_review_count?: number; profile_is_public?: boolean; auto_approved?: boolean } | null;
       setSubmissionMatch(matchResult?.potential_match_found && matchResult.public_slug ? { public_slug: matchResult.public_slug, previous_review_count: Number(matchResult.previous_review_count || 0), profile_is_public: !!matchResult.profile_is_public } : null);
       setSubmissionAutoApproved(!!matchResult?.auto_approved);
