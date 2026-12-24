@@ -243,7 +243,7 @@ export default function MemberDashboard() {
             <div className="member-review-actions">
               {review.status === "pending" && <button type="button" className="text-btn" onClick={() => startEdit(review)}>Edit review ↗</button>}
               {review.status === "approved" && <button type="button" className="text-btn" disabled={busy} onClick={() => requestAmendment(review)}>Edit published review ↗</button>}
-              {review.status === "rejected" && <span className="portal-note">This review wasn't approved. Contact support if you need help.</span>}
+              {review.status === "rejected" && <button type="button" className="text-btn" onClick={() => startEdit(review)}>Edit and resubmit for review ↗</button>}
             </div>
           </article>)}</div> : <p className="member-empty">You haven't submitted any reviews yet. When you do, you'll be able to track them here.</p>
         ) : (
@@ -278,7 +278,7 @@ export default function MemberDashboard() {
       <section className="modal" role="dialog" aria-modal="true" aria-labelledby="edit-member-review-title">
         <button className="modal-close" type="button" onClick={() => setEditing(null)} aria-label="Close">×</button>
         <div className="eyebrow dark">PENDING REVIEW</div><h2 id="edit-member-review-title">Edit your<br/><em>review.</em></h2>
-        <p>You can edit this while it is awaiting moderation. Once published, changes are handled by the moderation team.</p>
+        <p>You can edit a pending review or correct and resubmit a rejected one. Any resubmission goes back to manual moderation. Published reviews must be changed through a moderator-reviewed correction request.</p>
         <form onSubmit={saveEdit}>
           <label>Category<select value={category} onChange={event => setCategory(event.target.value)}><option>Dating</option><option>Relationships</option><option>Casual &amp; Hookups</option></select></label>
           <label>Rating<select value={rating} onChange={event => setRating(event.target.value)}>{[5,4,3,2,1].map(value => <option key={value} value={value}>{value} / 5</option>)}</select></label>
