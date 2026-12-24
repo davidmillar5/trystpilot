@@ -15,10 +15,10 @@ export async function POST(request: NextRequest) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "Invalid record" }, { status: 400 });
 
   if (type === "review" && ["approved", "rejected"].includes(decision)) {
-    const { data: review, error: readError } = await supabase.from("reviews").select("person_id,status").eq("id", id).maybeSingle();
+    const { data: review, error: readError } = await supabase.from("reviews").select("person_id,status,potential_duplicate").eq("id", id).maybeSingle();
     if (readError || !review) return NextResponse.json({ error: "Review not found" }, { status: 404 });
     if (review.status === "approved" && decision === "rejected" && role.role !== "admin") return NextResponse.json({ error: "Only an administrator can remove a published review." }, { status: 403 });
-    const { error } = await supabase.from("reviews").update({ status: decision, moderated_at: new Date().toISOString(), moderated_by: user.id }).eq("id", id);
+    const { error } = await supabase.from("reviews").update({ status: decision, moderated_at: new Date().toISOString(), moderated_by: user.id, potential_duplicate: false }).eq("id", id);
     if (error) return NextResponse.json({ error: "Could not update review" }, { status: 500 });
     const { data: personReviews, error: statusReadError } = await supabase.from("reviews").select("status").eq("person_id", review.person_id);
     if (statusReadError) return NextResponse.json({ error: "Review updated, but profile status could not be checked" }, { status: 500 });
