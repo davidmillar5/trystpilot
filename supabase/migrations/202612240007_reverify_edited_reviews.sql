@@ -22,7 +22,7 @@ declare
 begin
   if v_user is null then raise exception 'Please sign in.'; end if;
   select role into v_role from public.admin_roles where user_id = v_user;
-  if v_role not in ('admin','manager','moderator') then
+  if v_role is null or v_role not in ('admin','manager','moderator') then
     raise exception 'Not authorised to moderate review amendments.';
   end if;
   if p_decision not in ('approved','declined','investigating') then
@@ -62,22 +62,22 @@ begin
       end if;
 
       v_text := trim(v_amendment.proposed_headline) || ' ' || trim(v_amendment.proposed_body);
-      if v_text ~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}' then
+      if v_text ~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}' then
         v_flags := array_append(v_flags, 'Email address detected');
       end if;
-      if v_text ~* '(https?://|www\\.|instagram\\.com|facebook\\.com|tiktok\\.com|snapchat\\.com)' then
+      if v_text ~* '(https?://|www\.|instagram\.com|facebook\.com|tiktok\.com|snapchat\.com)' then
         v_flags := array_append(v_flags, 'Website or social profile detected');
       end if;
       if v_text ~ '(^|[^0-9])[+]?[0-9][0-9 ()-]{8,}[0-9]([^0-9]|$)' then
         v_flags := array_append(v_flags, 'Possible phone number detected');
       end if;
-      if v_text ~* '\\m(address|postcode|post code|lives at|works at|workplace|street address)\\M' then
+      if v_text ~* '\m(address|postcode|post code|lives at|works at|workplace|street address)\M' then
         v_flags := array_append(v_flags, 'Possible address or workplace information detected');
       end if;
       if v_text ~* '(^|[^[:alnum:]_])@[[:alnum:]_.]{2,}' then
         v_flags := array_append(v_flags, 'Possible social-media username detected');
       end if;
-      if v_text ~* '\\m(fuck|fucking|fucked|shit|shitty|bullshit|bitch|bastard|cunt|wanker|prick|dickhead|motherfucker|twat|slut|whore)\\M' then
+      if v_text ~* '\m(fuck|fucking|fucked|shit|shitty|bullshit|bitch|bastard|cunt|wanker|prick|dickhead|motherfucker|twat|slut|whore)\M' then
         v_flags := array_append(v_flags, 'Potentially abusive or profane language detected');
       end if;
       v_auto_approve := v_amendment.proposed_rating >= 4 and cardinality(v_flags)=0;
