@@ -196,7 +196,7 @@ export default function MemberDashboard() {
         <p>Your personal space to manage your reviews, profile and account. You can update your details whenever you want.</p>
       </div>
       {notice && <p className="portal-note" role="status">{notice}</p>}
-      {needsTown && <section className="admin-panel"><h2>Complete your public profile</h2><p>Choose your town or city to make your profile visible in Trystpilot search. Your town is public, but your mobile number and email address remain private.</p><Link className="primary-btn" href="/account/settings?onboarding=1">Add my town and complete profile ↗</Link></section>}
+      {needsTown && <section className="admin-panel"><h2>Complete your public profile</h2><p>Your town or city is required for every public member profile. Add it here to make your profile visible in Trystpilot search. Your town is public, but your mobile number and email address remain private. You can change it later if you move.</p><Link className="primary-btn" href="/account/settings?onboarding=1">Add my town and complete profile ↗</Link></section>}
       <div className="admin-metrics member-metrics">
         <article><span>Reviews given</span><strong>{given.length}</strong><small>All submission statuses</small></article>
         <article><span>Reviews received</span><strong>{received.length}</strong><small>Approved reviews</small></article>
@@ -222,7 +222,7 @@ export default function MemberDashboard() {
       <section className="admin-panel member-quick-links">
         <div className="admin-panel-heading"><div><h2>Manage your account</h2><p>Everything you need is here. Profile extras are optional.</p></div></div>
         <div className="member-link-grid">
-          <Link href="/account/settings"><strong>Edit my profile</strong><span>Name, bio, interests, photos and social links ↗</span></Link>
+          <Link href="/account/settings"><strong>Edit my profile</strong><span>Name, town, bio, interests, photos and social links ↗</span></Link>
           <Link href="/account/profile"><strong>Profile picture</strong><span>Upload or change your picture ↗</span></Link>
           {slug && <Link href={"/profile/" + slug}><strong>View public profile</strong><span>See how your profile appears to others ↗</span></Link>}
           <Link href="/account/forgot-password"><strong>Password help</strong><span>Request a password reset ↗</span></Link>
@@ -241,8 +241,8 @@ export default function MemberDashboard() {
             <h3>{review.headline}</h3><p>{review.body}</p><small>Submitted {dateLabel(review.created_at)}</small>
             {amendments.filter(item => item.review_id === review.id).length > 0 && <div className="member-amendment-history"><strong>Amendment history</strong>{amendments.filter(item => item.review_id === review.id).map(item => <p key={item.id}>{item.request_type === "removal" ? "Removal request" : "Correction request"} · {({ open: "Awaiting moderation", investigating: "Being reviewed", approved: "Approved", declined: "Declined" } as Record<string,string>)[item.status] || item.status} · {dateLabel(item.created_at)}</p>)}</div>}
             <div className="member-review-actions">
-              {review.status === "pending" && <button type="button" className="text-btn" onClick={() => startEdit(review)}>Edit pending review ↗</button>}
-              {review.status === "approved" && <button type="button" className="text-btn" disabled={busy} onClick={() => requestAmendment(review)}>Request a correction or removal ↗</button>}
+              {review.status === "pending" && <button type="button" className="text-btn" onClick={() => startEdit(review)}>Edit review ↗</button>}
+              {review.status === "approved" && <button type="button" className="text-btn" disabled={busy} onClick={() => requestAmendment(review)}>Edit published review ↗</button>}
               {review.status === "rejected" && <span className="portal-note">This review wasn't approved. Contact support if you need help.</span>}
             </div>
           </article>)}</div> : <p className="member-empty">You haven't submitted any reviews yet. When you do, you'll be able to track them here.</p>
@@ -259,7 +259,7 @@ export default function MemberDashboard() {
       <section className="modal" role="dialog" aria-modal="true" aria-labelledby="amendment-title">
         <button className="modal-close" type="button" onClick={() => setAmendmentTarget(null)} aria-label="Close">×</button>
         <div className="eyebrow dark">PUBLISHED REVIEW</div><h2 id="amendment-title">Request a<br/><em>change.</em></h2>
-        <p>Your published review will not change automatically. A moderator will review your request, and the original published version will be retained in the amendment history.</p>
+        <p>Suggest your changes here. A moderator will review them before anything changes publicly. If the revised rating is 3 stars or below, or the text triggers a safety check, it will return to the moderation queue for re-verification. The original published version is retained in the amendment history.</p>
         <form onSubmit={submitAmendment}>
           <label>What do you need? <select value={amendmentType} onChange={event => setAmendmentType(event.target.value as "correction" | "removal")}><option value="correction">Correct or update this review</option><option value="removal">Request removal of this review</option></select></label>
           <label>Explain your request <textarea rows={3} required minLength={10} maxLength={2000} value={amendmentExplanation} onChange={event => setAmendmentExplanation(event.target.value)} placeholder="Explain what needs changing and why."/></label>
