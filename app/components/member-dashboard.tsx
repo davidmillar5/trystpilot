@@ -19,6 +19,7 @@ type Review = {
 type Person = { id: string; public_slug: string; public_first_name: string; town: string };
 type ReceivedReview = Review & { reviewer_display_name: string | null; reviewer_is_anonymous: boolean };
 type MemberAmendment = { id: string; review_id: string; request_type: string; explanation: string; status: string; created_at: string };
+type ReviewDraft = { id: string; person_first_name: string; person_town: string | null; category: string; rating: number; headline: string; body: string; updated_at: string };
 
 const dateLabel = (value: string) => new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const statusLabel = (value: string) => ({ pending: "Awaiting moderation", approved: "Published", rejected: "Not approved", removed: "Removed" } as Record<string, string>)[value] || value;
@@ -33,6 +34,7 @@ export default function MemberDashboard() {
   const [given, setGiven] = useState<Review[]>([]);
   const [received, setReceived] = useState<ReceivedReview[]>([]);
   const [amendments, setAmendments] = useState<MemberAmendment[]>([]);
+  const [draft, setDraft] = useState<ReviewDraft | null>(null);
   const [notice, setNotice] = useState("");
   const [tab, setTab] = useState<"given" | "received">("given");
   const [editing, setEditing] = useState<Review | null>(null);
@@ -67,17 +69,19 @@ export default function MemberDashboard() {
     setLoading(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.replace("/account/login?next=/account"); return; }
-    const [memberResult, givenResult, peopleResult, amendmentResult] = await Promise.all([
+    const [memberResult, givenResult, peopleResult, amendmentResult, draftResult] = await Promise.all([
       supabase.from("member_profiles").select("display_name,public_slug,town,profile_completed_at").eq("id", user.id).maybeSingle(),
       supabase.from("reviews").select("id,person_id,category,rating,headline,body,status,created_at").eq("author_id", user.id).order("created_at", { ascending: false }),
       supabase.from("reviewed_people").select("id,public_slug,public_first_name,town").eq("member_match_id", user.id).eq("publication_status", "approved"),
-      supabase.from("review_amendment_requests").select("id,review_id,request_type,explanation,status,created_at").eq("author_id", user.id).order("created_at", { ascending: false })
+      supabase.from("review_amendment_requests").select("id,review_id,request_type,explanation,status,created_at").eq("author_id", user.id).order("created_at", { ascending: false }),
+      supabase.from("review_drafts").select("id,person_first_name,person_town,category,rating,headline,body,updated_at").eq("author_id", user.id).maybeSingle()
     ]);
     setName(memberResult.data?.display_name || user.user_metadata?.display_name || "Member");
     setNeedsTown(!memberResult.data?.town || !memberResult.data?.profile_completed_at);
     setSlug(memberResult.data?.public_slug || "");
     setGiven((givenResult.data || []) as Review[]);
     setAmendments((amendmentResult.data || []) as MemberAmendment[]);
+    setDraft((draftResult.data || null) as ReviewDraft | null);
     const people = (peopleResult.data || []) as Person[];
     if (people.length) {
       const receivedResult = await supabase.from("reviews")
@@ -87,7 +91,7 @@ export default function MemberDashboard() {
         .order("created_at", { ascending: false });
       setReceived((receivedResult.data || []) as ReceivedReview[]);
     } else setReceived([]);
-    if (memberResult.error || givenResult.error || peopleResult.error || amendmentResult.error) setNotice("Some account information could not be loaded. Please refresh the page.");
+    if (memberResult.error || givenResult.error || peopleResult.error || amendmentResult.error || draftResult.error) setNotice("Some account information could not be loaded. Please refresh the page.");
     setLoading(false);
   }, [router, supabase]);
 
@@ -229,6 +233,16 @@ export default function MemberDashboard() {
           <Link href="/contact"><strong>Contact support</strong><span>Get help from the Trystpilot team ↗</span></Link>
         </div>
       </section>
+      {draft && <section className="admin-panel member-drafts-panel">
+        <div className="admin-panel-heading"><div><h2>Your saved draft</h2><p>This review is private and has not been submitted or published. Complete your member profile before submitting it.</p></div><span className="member-review-status">Draft</span></div>
+        <article className="member-review-card">
+          <div className="member-review-meta"><span>{draft.category} · {draft.rating}/5</span><span>Saved {dateLabel(draft.updated_at)}</span></div>
+          <h3>{draft.headline}</h3><p>{draft.body}</p>
+          <small>For {draft.person_first_name}{draft.person_town ? " · " + draft.person_town : ""}</small>
+        </article>
+        {needsTown && <p className="portal-note">Finish adding your town and completing your profile to continue with this review.</p>}
+        <Link className="primary-btn" href="/account/settings?onboarding=1">Complete my profile ↗</Link>
+      </section>}
       <section className="admin-panel">
         <div className="admin-panel-heading"><div><h2>Your reviews</h2><p>Keep track of the feedback you have shared and the feedback published about you.</p></div></div>
         <div className="member-tabs">
