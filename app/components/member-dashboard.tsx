@@ -29,6 +29,7 @@ export default function MemberDashboard() {
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState("Member");
   const [slug, setSlug] = useState("");
+  const [needsTown, setNeedsTown] = useState(false);
   const [given, setGiven] = useState<Review[]>([]);
   const [received, setReceived] = useState<ReceivedReview[]>([]);
   const [amendments, setAmendments] = useState<MemberAmendment[]>([]);
@@ -67,12 +68,13 @@ export default function MemberDashboard() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.replace("/account/login?next=/account"); return; }
     const [memberResult, givenResult, peopleResult, amendmentResult] = await Promise.all([
-      supabase.from("member_profiles").select("display_name,public_slug").eq("id", user.id).maybeSingle(),
+      supabase.from("member_profiles").select("display_name,public_slug,town,profile_completed_at").eq("id", user.id).maybeSingle(),
       supabase.from("reviews").select("id,person_id,category,rating,headline,body,status,created_at").eq("author_id", user.id).order("created_at", { ascending: false }),
       supabase.from("reviewed_people").select("id,public_slug,public_first_name,town").eq("member_match_id", user.id).eq("publication_status", "approved"),
       supabase.from("review_amendment_requests").select("id,review_id,request_type,explanation,status,created_at").eq("author_id", user.id).order("created_at", { ascending: false })
     ]);
     setName(memberResult.data?.display_name || user.user_metadata?.display_name || "Member");
+    setNeedsTown(!memberResult.data?.town || !memberResult.data?.profile_completed_at);
     setSlug(memberResult.data?.public_slug || "");
     setGiven((givenResult.data || []) as Review[]);
     setAmendments((amendmentResult.data || []) as MemberAmendment[]);
@@ -194,6 +196,7 @@ export default function MemberDashboard() {
         <p>Your personal space to manage your reviews, profile and account. You can update your details whenever you want.</p>
       </div>
       {notice && <p className="portal-note" role="status">{notice}</p>}
+      {needsTown && <section className="admin-panel"><h2>Complete your public profile</h2><p>Choose your town or city to make your profile visible in Trystpilot search. Your town is public, but your mobile number and email address remain private.</p><Link className="primary-btn" href="/account/settings?onboarding=1">Add my town and complete profile ↗</Link></section>}
       <div className="admin-metrics member-metrics">
         <article><span>Reviews given</span><strong>{given.length}</strong><small>All submission statuses</small></article>
         <article><span>Reviews received</span><strong>{received.length}</strong><small>Approved reviews</small></article>
