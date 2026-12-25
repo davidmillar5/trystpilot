@@ -86,10 +86,11 @@ export default function Home() {
         reviewerDisplayName: review.reviewer_display_name,
                 reviewerProfileSlug: review.reviewer_profile_slug,
         tag: "Community review",
+        createdAt: review.created_at,
         date: new Date(review.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
         isExample: false
       }))
-    ).sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 3);
+    ).sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 3);
     setPublishedReviews(realReviews);
   }
 
@@ -276,10 +277,10 @@ export default function Home() {
     } finally { setSearching(false); }
   }
 
-  const homepageItems = [...publishedReviews, ...examples.slice(publishedReviews.length).map((item) => ({ ...item, isExample: true }))];
+  const homepageItems = publishedReviews.length > 0 ? publishedReviews : examples.map((item) => ({ ...item, isExample: true }));
   const visible = useMemo(() => homepageItems.filter((item) =>
     (category === "All experiences" || item.category === category)
-  ), [publishedReviews, category, query]);
+  ), [publishedReviews, category]);
 
   return (
     <main>
@@ -294,7 +295,7 @@ export default function Home() {
         <div className="eyebrow"><span className="eyebrow-line" /> A MORE THOUGHTFUL WAY TO DATE</div>
         <h1>Real experiences.<br /><em>Better decisions.</em></h1>
         <p className="hero-copy">Dating and relationships are personal. Learn from honest experiences, reflect on your own, and make choices with a little more confidence.</p>
-        <div className="hero-actions"><a className="primary-btn" href="#reviews">Explore experiences <span>↘</span></a><button className="text-btn" onClick={() => { setShowForm(true); setSubmitted(false); }}>Share your story <span>↗</span></button></div>
+        <div className="hero-actions"><button className="primary-btn" onClick={() => { setShowForm(true); setSubmitted(false); }}>Create review <span>↗</span></button><button className="text-btn" onClick={() => { setSearchMode("reviews"); setHasSearched(false); setLiveResults([]); document.getElementById("reviews")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Search reviews <span>↘</span></button></div>
         <div className="hero-note"><span className="note-star">✳</span> Built around respect, privacy and first-hand experiences.</div>
         <div className="hero-review-stack" aria-label="Illustrative example reviews">
           <article className="hero-review hero-review-back">
@@ -379,7 +380,7 @@ export default function Home() {
         <div className="filters">{categories.map(item => <button key={item} className={category === item ? "filter active" : "filter"} onClick={() => setCategory(item)}>{categoryLabel(item)}</button>)}</div>
         <div className="review-grid">{visible.map((item: any) => <article className="review-card" key={item.id || item.title}><div className="card-top"><span className="card-category">{categoryLabel(item.category)}</span><span className="card-date">{item.date}</span></div>{!item.isExample && <div className="review-attribution"><div className="reviewer-byline">Reviewed by {item.reviewerProfileSlug ? <a href={`/profile/${encodeURIComponent(item.reviewerProfileSlug)}`}>{item.reviewerDisplayName || "Trystpilot member"}</a> : <span>{item.reviewerDisplayName || "Trystpilot member"}</span>}</div><div className="review-subject">Review of <a href={`/profile/${encodeURIComponent(item.publicSlug)}`}>{item.reviewedPersonFirstName || "Trystpilot member"}</a>{(item.reviewedPersonAge || item.reviewedPersonTown) && <span className="review-person-meta">{[item.reviewedPersonAge ? `Age ${item.reviewedPersonAge}` : "", item.reviewedPersonTown].filter(Boolean).join(" · ")}{ " · reviewer-provided"}</span>}</div></div>}<div className="rating"><strong>{item.rating}</strong><StarRating score={Number(item.rating)} /><span className={`rating-flag ${ratingFlagTone(item.rating)}`} role="img" aria-label={ratingFlagLabel(item.rating)} title={ratingFlagLabel(item.rating)}>⚑︎</span></div><h3>{item.title}</h3><p>{item.body}</p><div className="card-bottom"><span className="topic-tag">{item.tag}</span>{item.isExample ? <span className="read-more">Example story</span> : <a className="read-more" href={`/profile/${item.publicSlug}`}>View profile ↗</a>}</div></article>)}</div>
         {visible.length === 0 && <p className="empty">No experiences match that search. Try another term or category.</p>}
-        {publishedReviews.length < 3 && <p className="sample-note">Illustrative examples remain here until more community reviews are published.</p>}
+        {publishedReviews.length === 0 && <p className="sample-note">Illustrative examples are shown until community reviews are available.</p>}
       </section>
 
       <section className="profiles-section" id="profiles"><div className="section-heading"><div><div className="eyebrow dark"><span className="eyebrow-line" /> YOUR PROFILE, YOUR CHOICE</div><h2>Good experiences<br /><em>worth sharing.</em></h2></div><p>Claim your profile, bring together the reviews linked to you, and share one simple link with someone you are getting to know.</p></div><div className="profile-feature"><div className="profile-feature-top"><div className="profile-avatar"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=240&h=240&fit=crop&crop=faces" alt="Illustrative portrait of a man" /></div><div className="profile-feature-name"><h3>James</h3><span>Brighton · Example profile</span></div><span className="claimed-pill">✓ Claimed profile</span></div><div className="profile-stats"><div><strong>4.8/5 <span className="rating-flag green" role="img" aria-label="Green flag: positive rating" title="Green flag: positive rating">⚑︎</span></strong><span>Example average</span></div><div><strong>6</strong><span>Published reviews</span></div><div><strong>3</strong><span>Experience categories</span></div></div><p className="profile-feature-copy">A public profile brings together approved reviews linked to this person. Only their first name and town are shown in this example.</p><div className="profile-feature-actions"><a className="primary-btn" href="/profile/james-smith-4821">View example profile <span>↗</span></a><button className="text-btn profile-claim-btn" onClick={() => setShowClaim(true)}>How do I claim mine? ↗</button></div><div className="share-link-preview"><span>trystpilot.co.uk/profile/james-smith-4821</span><a href="/profile/james-smith-4821">Open link ↗</a></div></div><p className="sample-note">James and all reviews shown are fictional examples. The portrait is a generic illustrative image, not a real Trystpilot member.</p></section>
