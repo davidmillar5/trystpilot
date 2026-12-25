@@ -6,8 +6,8 @@ const siteUrl = "https://www.trystpilot.co.uk";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Trystpilot | Dating & Relationship Experiences",
-    template: "%s | Trystpilot"
+    default: "TrystPilot",
+    template: "%s | TrystPilot"
   },
   description: "Read and share first-hand dating and relationship experiences. Explore public profiles and thoughtful reviews to make informed decisions.",
   applicationName: "Trystpilot",
@@ -24,7 +24,11 @@ export const metadata: Metadata = {
     description: "Read and share first-hand perspectives about dating, relationships and casual connections.",
     images: ["/trystpilot-icon-updated.png"]
   },
-  icons: { icon: "/trystpilot-icon-updated.png" },
+  icons: {
+    icon: "/trystpilot-icon-updated.png",
+    apple: [{ url: "/trystpilot-icon-updated.png", sizes: "512x512", type: "image/png" }]
+  },
+  appleWebApp: { capable: true, title: "TrystPilot", statusBarStyle: "default" },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } }
 };
 
