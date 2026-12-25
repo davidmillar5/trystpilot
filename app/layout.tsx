@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: "/trystpilot-icon-updated.png",
-    apple: [{ url: "/trystpilot-icon-updated.png", sizes: "512x512", type: "image/png" }]
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }]
   },
   appleWebApp: { capable: true, title: "TrystPilot", statusBarStyle: "default" },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } }
