@@ -61,36 +61,37 @@ export default function Home() {
 
   async function loadPublishedReviews() {
     const supabase = createClient();
+    // Fetch reviews as the primary records so the limit/order apply to reviews,
+    // not to an arbitrary first page of reviewed-person profiles.
     const { data, error } = await supabase
-      .from("reviewed_people")
-      .select("public_slug,public_first_name,reviews!inner(id,category,rating,headline,body,created_at,reviewer_display_name,reviewer_is_anonymous,reviewer_profile_slug,reviewed_person_age,reviewed_person_town,author_id)")
-      .eq("publication_status", "approved")
-      .eq("reviews.status", "approved")
-      .order("created_at", { foreignTable: "reviews", ascending: false })
-      .limit(30);
+      .from("reviews")
+      .select("id,category,rating,headline,body,created_at,reviewer_display_name,reviewer_profile_slug,reviewed_people!inner(public_slug,public_first_name,publication_status)")
+      .eq("status", "approved")
+      .eq("reviewed_people.publication_status", "approved")
+      .order("created_at", { ascending: false })
+      .limit(3);
     if (error) {
       console.error("Unable to load homepage reviews:", error.message);
       return;
     }
-    const realReviews = (data || []).flatMap((person: any) =>
-      (person.reviews || []).map((review: any) => ({
+    const realReviews = (data || []).map((review: any) => {
+      const person = review.reviewed_people;
+      return {
         id: review.id,
         publicSlug: person.public_slug,
         reviewedPersonFirstName: person.public_first_name,
-        reviewedPersonAge: review.reviewed_person_age,
-        reviewedPersonTown: review.reviewed_person_town,
         category: review.category,
         rating: String(review.rating),
         title: review.headline,
         body: review.body,
         reviewerDisplayName: review.reviewer_display_name,
-                reviewerProfileSlug: review.reviewer_profile_slug,
+        reviewerProfileSlug: review.reviewer_profile_slug,
         tag: "Community review",
         createdAt: review.created_at,
         date: new Date(review.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
         isExample: false
-      }))
-    ).sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 3);
+      };
+    });
     setPublishedReviews(realReviews);
   }
 
@@ -378,7 +379,7 @@ export default function Home() {
             liveResults.map(review => <article key={review.id}><div><strong>{review.headline}</strong><span>{categoryLabel(review.category)} · {review.rating}/5 · {review.public_first_name} · {review.town}</span></div><p>{review.body}</p><a href={`/profile/${review.public_slug}`}>View profile ↗</a></article>)}
         </div>}
         <div className="filters">{categories.map(item => <button key={item} className={category === item ? "filter active" : "filter"} onClick={() => setCategory(item)}>{categoryLabel(item)}</button>)}</div>
-        <div className="review-grid">{visible.map((item: any) => <article className="review-card" key={item.id || item.title}><div className="card-top"><span className="card-category">{categoryLabel(item.category)}</span><span className="card-date">{item.date}</span></div>{!item.isExample && <div className="review-attribution"><div className="reviewer-byline">Reviewed by {item.reviewerProfileSlug ? <a href={`/profile/${encodeURIComponent(item.reviewerProfileSlug)}`}>{item.reviewerDisplayName || "Trystpilot member"}</a> : <span>{item.reviewerDisplayName || "Trystpilot member"}</span>}</div><div className="review-subject">Review of <a href={`/profile/${encodeURIComponent(item.publicSlug)}`}>{item.reviewedPersonFirstName || "Trystpilot member"}</a>{(item.reviewedPersonAge || item.reviewedPersonTown) && <span className="review-person-meta">{[item.reviewedPersonAge ? `Age ${item.reviewedPersonAge}` : "", item.reviewedPersonTown].filter(Boolean).join(" · ")}{ " · reviewer-provided"}</span>}</div></div>}<div className="rating"><strong>{item.rating}</strong><StarRating score={Number(item.rating)} /><span className={`rating-flag ${ratingFlagTone(item.rating)}`} role="img" aria-label={ratingFlagLabel(item.rating)} title={ratingFlagLabel(item.rating)}>⚑︎</span></div><h3>{item.title}</h3><p>{item.body}</p><div className="card-bottom"><span className="topic-tag">{item.tag}</span>{item.isExample ? <span className="read-more">Example story</span> : <a className="read-more" href={`/profile/${item.publicSlug}`}>View profile ↗</a>}</div></article>)}</div>
+        <div className="review-grid">{visible.map((item: any) => <article className="review-card" key={item.id || item.title}><div className="card-top"><span className="card-category">{categoryLabel(item.category)}</span><span className="card-date">{item.date}</span></div>{!item.isExample && <div className="review-attribution"><div className="reviewer-byline">Reviewed by {item.reviewerProfileSlug ? <a href={`/profile/${encodeURIComponent(item.reviewerProfileSlug)}`}>{item.reviewerDisplayName || "Trystpilot member"}</a> : <span>{item.reviewerDisplayName || "Trystpilot member"}</span>}</div><div className="review-subject">Review of <a href={`/profile/${encodeURIComponent(item.publicSlug)}`}>{item.reviewedPersonFirstName || "Trystpilot member"}</a></div></div>}<div className="rating"><strong>{item.rating}</strong><StarRating score={Number(item.rating)} /><span className={`rating-flag ${ratingFlagTone(item.rating)}`} role="img" aria-label={ratingFlagLabel(item.rating)} title={ratingFlagLabel(item.rating)}>⚑︎</span></div><h3>{item.title}</h3><p>{item.body}</p><div className="card-bottom"><span className="topic-tag">{item.tag}</span>{item.isExample ? <span className="read-more">Example story</span> : <a className="read-more" href={`/profile/${item.publicSlug}`}>View profile ↗</a>}</div></article>)}</div>
         {visible.length === 0 && <p className="empty">No experiences match that search. Try another term or category.</p>}
         {publishedReviews.length === 0 && <p className="sample-note">Illustrative examples are shown until community reviews are available.</p>}
       </section>
