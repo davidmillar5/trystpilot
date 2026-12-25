@@ -27,7 +27,6 @@ type Review = {
   body: string;
   created_at: string;
   reviewer_display_name: string | null;
-  reviewer_is_anonymous: boolean;
   reviewer_profile_slug: string | null;
 };
 type GalleryPhoto = { id: string; storage_path: string; created_at: string; source_bucket: string };
@@ -112,7 +111,7 @@ export default function PublicProfilePage() {
         if (found) memberData = found as Member;
       }
       const publishedRequest = linkedPerson
-        ? supabase.from("reviews").select("id,category,rating,headline,body,created_at,reviewer_display_name,reviewer_is_anonymous,reviewer_profile_slug").eq("person_id", linkedPerson.id).eq("status", "approved").order("created_at", { ascending: false })
+        ? supabase.from("reviews").select("id,category,rating,headline,body,created_at,reviewer_display_name,reviewer_profile_slug").eq("person_id", linkedPerson.id).eq("status", "approved").order("created_at", { ascending: false })
         : Promise.resolve({ data: [], error: null });
       const authoredRequest = memberData
         ? linkedPerson
@@ -299,7 +298,7 @@ export default function PublicProfilePage() {
               <div className="review-item-top"><span>{review.category === "Casual & Hookups" ? "Casual Connections" : review.category}</span><span>{review.rating}/5 <StarRating score={review.rating} /> <span className={`rating-flag ${flagTone(review.rating)}`} role="img" aria-label={flagLabel(review.rating)} title={flagLabel(review.rating)}>⚑︎</span> · {new Date(review.created_at).toLocaleDateString("en-GB")}</span></div>
               <h3>{review.headline}</h3>
               <p>{review.body}</p>
-              <div className="reviewer-byline">Reviewed by {review.reviewer_is_anonymous || !review.reviewer_display_name ? <span>an anonymous member</span> : review.reviewer_profile_slug ? <Link href={"/profile/"+review.reviewer_profile_slug}>{review.reviewer_display_name}</Link> : <span>{review.reviewer_display_name}</span>}</div>
+              <div className="reviewer-byline">Reviewed by {review.reviewer_profile_slug ? <Link href={"/profile/"+review.reviewer_profile_slug}>{review.reviewer_display_name || "Trystpilot member"}</Link> : <span>{review.reviewer_display_name || "Trystpilot member"}</span>}</div>
               <button type="button" className="text-btn review-report-link" onClick={() => { setReportingReviewId(review.id); setReportReason("False or misleading information"); setReportDetails(""); setReportMessage(""); }}>Report review</button>
             </article>
           )) : <p>No approved reviews are published on this profile yet.</p>}
