@@ -57,6 +57,7 @@ export default function PublicProfilePage() {
   const [reportingReviewId, setReportingReviewId] = useState<string | null>(null);
   const [showAvatarLightbox, setShowAvatarLightbox] = useState(false);
   const [showSocialGate, setShowSocialGate] = useState(false);
+  const [showUnverifiedInfo, setShowUnverifiedInfo] = useState(false);
   const [currentUser, setCurrentUser] = useState(false);
   const [socialPresence, setSocialPresence] = useState<Record<string, boolean>>({});
   const [reportReason, setReportReason] = useState("False or misleading information");
@@ -232,9 +233,9 @@ export default function PublicProfilePage() {
           <div className="profile-feature-top">
             <button type="button" className={"profile-avatar" + (photoUrl ? " profile-avatar-clickable" : "")} onClick={() => photoUrl && setShowAvatarLightbox(true)} aria-label={photoUrl ? "Enlarge profile picture" : "Profile initial"}>{photoUrl ? <img src={photoUrl} alt={publicName + "'s profile"} /> : publicName.slice(0, 1)}</button>
             <div className="profile-feature-name"><h1>{publicName}{member ? (member.age !== null ? ", " + member.age : "") : (profile?.display_age ? ", " + profile.display_age : "")}</h1><span>{member?.town || profile?.town || "Trystpilot member"}</span></div>
+            {profile?.claim_status === "claimed" ? <span className="profile-verification-badge profile-verification-badge--verified" title="This profile has been claimed by its owner">✓ Verified profile</span> : profile ? <div className="profile-verification-wrap"><span className="profile-verification-badge profile-verification-badge--unverified">Unverified</span><button type="button" className="profile-verification-info" aria-label="Why is this profile unverified?" aria-expanded={showUnverifiedInfo} onClick={() => setShowUnverifiedInfo(value => !value)}>i</button>{showUnverifiedInfo && <div className="profile-verification-popover" role="status">This profile was automatically generated from information supplied in a community review. The person has not yet claimed it or confirmed that it belongs to them. Information in reviews and any phone-number matches are not independently verified.</div>}</div> : null}
             {member?.email_verified && <span className="claimed-pill" title="Email address confirmed; identity has not been independently verified">✓ Verified Account</span>}{member?.contributor_badge && <span className="claimed-pill">✦ {member.contributor_badge}</span>}
             {isOwnProfile && <Link href="/account/profile" className="profile-edit-shortcut">✎ Edit profile</Link>}
-            {!member && profile?.claim_status === "claimed" && <span className="claimed-pill">✓ Claimed profile</span>}
           </div>
           {member && <p className="portal-note">{member.contribution_count} approved reviews given{member.contributor_badge ? " · " + member.contributor_badge : " · New contributor"}</p>}
           <div className="profile-page-stats">
