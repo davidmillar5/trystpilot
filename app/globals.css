@@ -756,3 +756,14 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 .reviewer-byline,.review-subject{margin:0;font-size:11px;color:#817587;line-height:1.5}
 .reviewer-byline a,.review-subject a{color:#79528d;font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .reviewer-byline a:hover,.review-subject a:hover{color:#56356a}
+
+
+/* Clear distinction between claimed profiles and automatically generated profiles. */
+.profile-verification-wrap{position:relative;display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
+.profile-verification-badge{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid;border-radius:3px;font-size:10px;font-weight:700;line-height:1.2;white-space:nowrap}
+.profile-verification-badge--verified{color:#27633d;background:#edf7ef;border-color:#c8e2ce}
+.profile-verification-badge--unverified{color:#80651d;background:#fbf6e7;border-color:#eadba9}
+.profile-verification-info{width:19px;height:19px;padding:0;border:1px solid #b9a9c3;border-radius:50%;background:#fff;color:#76558a;font:700 12px/17px Georgia,serif;cursor:pointer}
+.profile-verification-info:focus-visible{outline:2px solid #806092;outline-offset:2px}
+.profile-verification-popover{position:absolute;z-index:30;top:calc(100% + 8px);right:0;width:min(290px,calc(100vw - 48px));padding:12px 14px;border:1px solid #ded2e3;border-radius:5px;background:#fff;box-shadow:0 10px 28px #24152b20;color:#514258;font-size:11px;line-height:1.65;white-space:normal}
+@media(max-width:520px){.profile-verification-popover{right:auto;left:0}}
