@@ -31,6 +31,8 @@ export default function Home() {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [searchFirstName, setSearchFirstName] = useState("");
   const [searchArea, setSearchArea] = useState("");
+  const [townSuggestions, setTownSuggestions] = useState<string[]>([]);
+  const [townSuggestionsOpen, setTownSuggestionsOpen] = useState(false);
   const [searchRadius, setSearchRadius] = useState("");
   const [searchGender, setSearchGender] = useState("");
   const [liveResults, setLiveResults] = useState<any[]>([]);
@@ -93,6 +95,22 @@ export default function Home() {
     const params = new URLSearchParams(window.location.search);
     if (params.get("review") === "1") setShowForm(true);
   }, []);
+
+  useEffect(() => {
+    const value = searchArea.trim();
+    if (value.length < 2) { setTownSuggestions([]); setTownSuggestionsOpen(false); return; }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch(`/api/towns?q=${encodeURIComponent(value)}`);
+        const result = response.ok ? await response.json() : { suggestions: [] };
+        if (!cancelled) { setTownSuggestions(result.suggestions || []); setTownSuggestionsOpen(true); }
+      } catch {
+        if (!cancelled) { setTownSuggestions([]); setTownSuggestionsOpen(false); }
+      }
+    }, 250);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [searchArea]);
 
   async function submitReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -310,7 +328,7 @@ export default function Home() {
         <div className="advanced-search-toggle"><button className="text-btn" onClick={() => setAdvancedOpen(v => !v)}>{advancedOpen ? "− Hide" : "+ Advanced"} search options</button></div>
         {advancedOpen && <div className="advanced-search-panel">
           <label>First name<input value={searchFirstName} onChange={e => setSearchFirstName(e.target.value)} placeholder="Search by first name" maxLength={40} /></label>
-          <label>Search profiles and reviews by town or postcode<input value={searchArea} onChange={e => setSearchArea(e.target.value)} placeholder="e.g. London or SW1A 1AA" maxLength={80} /></label>
+          <label className="homepage-town-field">Search profiles and reviews by town or postcode<input value={searchArea} onChange={e => { setSearchArea(e.target.value); setTownSuggestionsOpen(true); }} onFocus={() => { if (townSuggestions.length) setTownSuggestionsOpen(true); }} onBlur={() => window.setTimeout(() => setTownSuggestionsOpen(false), 150)} placeholder="e.g. London or SW1A 1AA" maxLength={80} autoComplete="off" aria-autocomplete="list" aria-expanded={townSuggestionsOpen && townSuggestions.length > 0} />{townSuggestionsOpen && townSuggestions.length > 0 && <div className="town-suggestions homepage-town-suggestions" role="listbox" aria-label="Town suggestions">{townSuggestions.map((town) => <button type="button" className="town-suggestion" role="option" aria-selected={searchArea === town} key={town} onMouseDown={(event) => event.preventDefault()} onClick={() => { setSearchArea(town); setTownSuggestionsOpen(false); setTownSuggestions([]); }}>{town}</button>)}</div>}</label>
           <label>Within radius<select value={searchRadius} onChange={e => setSearchRadius(e.target.value)}><option value="">No radius (exact area)</option>{Array.from({length:20},(_,i)=>(i+1)*5).map(miles=><option key={miles} value={String(miles)}>{miles} miles</option>)}</select></label>
           <label>Gender<select value={searchGender} onChange={e => setSearchGender(e.target.value)}><option value="">Any gender</option><option value="Woman">Woman</option><option value="Man">Man</option><option value="Non-binary">Non-binary</option><option value="Prefer not to say">Prefer not to say</option></select></label>
           <button className="primary-btn" onClick={runAdvancedSearch} disabled={searching}>{searching ? "Searching…" : "Search profiles"} ↗</button>
