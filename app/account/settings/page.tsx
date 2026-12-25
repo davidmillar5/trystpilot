@@ -26,6 +26,7 @@ export default function AccountPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [contactRequired, setContactRequired] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -76,7 +77,7 @@ export default function AccountPage() {
   }, [town, townSelected]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setMessage("");
+    event.preventDefault(); setBusy(true); setMessage(""); setContactRequired(false);
     if (!townSelected || !town.trim()) { setMessage("Please choose your town or city from the suggestions."); setBusy(false); return; }
     try {
       const supabase = createClient();
@@ -147,7 +148,13 @@ export default function AccountPage() {
       }
       setMessage("Your profile has been saved. Your mobile number remains private.");
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "We couldn't save your profile. Please try again.");
+      const errorMessage = err instanceof Error ? err.message : "We couldn't save your profile. Please try again.";
+      if (errorMessage.includes("CLAIMED_PROFILE_CONTACT_REQUIRED")) {
+        setContactRequired(true);
+        setMessage("We can’t complete profile setup with this mobile number because it is already associated with a claimed profile. To protect the existing account, please contact Trystpilot so we can review your request.");
+      } else {
+        setMessage(errorMessage);
+      }
     } finally { setBusy(false); }
   }
 
@@ -180,6 +187,7 @@ export default function AccountPage() {
         <label>Add gallery photos (optional)<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>setGalleryFiles(Array.from(e.target.files || []))} /></label>
         {galleryFiles.length > 0 && <p className="portal-note">{galleryFiles.length} new photo{galleryFiles.length===1?"":"s"} selected.</p>}
         {message && <p className="portal-note" role="status">{message}</p>}
+        {contactRequired && <div className="portal-links"><Link href="/contact?topic=claimed-profile-mobile">Submit a contact form for review ↗</Link></div>}
         <button className="primary-btn full" type="submit" disabled={busy}>{busy ? "Saving your profile…" : slug ? "Save your profile" : "Create my profile"} ↗</button>
       </form>
       <div className="portal-links">
