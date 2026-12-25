@@ -14,19 +14,19 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "TrystPilot",
-    title: "TrystPilot",
+    title: "Dating & Relationship Experiences",
     description: "Real experiences. Better decisions. Read and share first-hand perspectives about dating and relationships.",
     images: [{ url: "/trystpilot-icon-updated.png", width: 512, height: 512, alt: "Trystpilot" }]
   },
   twitter: {
     card: "summary",
-    title: "TrystPilot",
+    title: "Dating & Relationship Experiences",
     description: "Read and share first-hand perspectives about dating, relationships and casual connections.",
     images: ["/trystpilot-icon-updated.png"]
   },
   icons: {
     icon: "/trystpilot-icon-updated.png",
-    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }]
+    apple: [{ url: "/trystpilot-icon-updated.png", sizes: "512x512", type: "image/png" }]
   },
   appleWebApp: { capable: true, title: "TrystPilot", statusBarStyle: "default" },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } }
