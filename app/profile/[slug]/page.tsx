@@ -30,7 +30,6 @@ type Review = {
   reviewer_profile_slug: string | null;
   reviewed_person_age: number | null;
   reviewed_person_town: string | null;
-  author_id: string;
 };
 type GalleryPhoto = { id: string; storage_path: string; created_at: string; source_bucket: string };
 
@@ -115,7 +114,7 @@ export default function PublicProfilePage() {
         if (found) memberData = found as Member;
       }
       const publishedRequest = linkedPerson
-        ? supabase.from("reviews").select("id,category,rating,headline,body,created_at,reviewer_display_name,reviewer_profile_slug,reviewed_person_age,reviewed_person_town,author_id").eq("person_id", linkedPerson.id).eq("status", "approved").order("created_at", { ascending: false })
+        ? supabase.rpc("get_public_feedback_for_person", { p_person_id: linkedPerson.id })
         : Promise.resolve({ data: [], error: null });
       const authoredRequest = memberData
         ? linkedPerson
