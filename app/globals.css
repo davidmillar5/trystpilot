@@ -775,3 +775,11 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 .homepage-town-suggestions .town-suggestion{min-height:44px;padding:12px 14px;text-align:left;background:#fff;color:#21152b;border:0;border-bottom:1px solid #f0ebf2;font:inherit;font-size:13px;cursor:pointer}
 .homepage-town-suggestions .town-suggestion:last-child{border-bottom:0}
 .homepage-town-suggestions .town-suggestion:hover,.homepage-town-suggestions .town-suggestion:focus-visible{background:#f7f3f8;outline:none}
+
+
+/* Two clear, independent homepage search modes. */
+.search-mode-panel .search-mode-switch{grid-column:1/-1;display:flex;gap:8px;padding:4px;background:#f4eff6;border-radius:6px}
+.search-mode-option{flex:1;padding:12px 14px;border:1px solid transparent;border-radius:4px;background:transparent;color:#66596e;font-size:12px;font-weight:700;cursor:pointer}
+.search-mode-option.active{background:#43294f;color:#fff;box-shadow:0 2px 8px #321d3d20}
+.search-mode-panel>button.primary-btn{align-self:end}
+@media(max-width:800px){.search-mode-panel .search-mode-switch{grid-column:1/-1}}
