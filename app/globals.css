@@ -752,8 +752,7 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 
 
 /* Clear attribution for each published community review. */
-.reviewer-byline{margin-top:13px;padding-top:10px;border-top:1px solid #f0ebf2;font-size:11px;color:#817587;line-height:1.5}
-.reviewer-byline a{color:#79528d;font-weight:700;text-decoration:underline;text-underline-offset:2px}
-.reviewer-byline a:hover{color:#56356a}
-
-.review-subject{margin-top:12px;font-size:11px;color:#817587;line-height:1.5}.review-subject strong{color:#493653;font-weight:700}
+.review-attribution{display:grid;gap:5px;margin-top:13px;padding:10px 0;border-bottom:1px solid #f0ebf2}
+.reviewer-byline,.review-subject{margin:0;font-size:11px;color:#817587;line-height:1.5}
+.reviewer-byline a,.review-subject a{color:#79528d;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.reviewer-byline a:hover,.review-subject a:hover{color:#56356a}
