@@ -10,9 +10,9 @@ function StarRating({ score, className = "" }: { score: number; className?: stri
 const ratingFlagTone = (value: string) => Number(value) >= 3.6 ? "green" : Number(value) >= 3 ? "amber" : "red";
 const ratingFlagLabel = (value: string) => Number(value) >= 3.6 ? "Green flag: positive rating" : Number(value) >= 3 ? "Amber flag: mixed rating" : "Red flag: low rating";
 const examples = [
-  { category: "Dating", rating: "4.0", title: "A genuinely thoughtful first date", body: "Good communication, clear plans and a relaxed experience. An example review showing the kind of first-person feedback this community is for.", tag: "Communication", date: "Example review" },
-  { category: "Relationships", rating: "2.0", title: "We wanted different things", body: "The experience became difficult when expectations were not discussed openly. This sample demonstrates a measured, personal account.", tag: "Expectations", date: "Example review" },
-  { category: "Casual & Hookups", rating: "3.0", title: "Clear expectations make a difference", body: "A casual connection worked best when we were both open about what we wanted. Reviews should focus on your own experience, not speculation or personal details.", tag: "Expectations", date: "Example review" }
+  { category: "Dating", rating: "4.0", title: "A genuinely thoughtful first date", body: "Good communication, clear plans and a relaxed experience. An example feedback showing the kind of first-person feedback this community is for.", tag: "Communication", date: "Example feedback" },
+  { category: "Relationships", rating: "2.0", title: "We wanted different things", body: "The experience became difficult when expectations were not discussed openly. This sample demonstrates a measured, personal account.", tag: "Expectations", date: "Example feedback" },
+  { category: "Casual & Hookups", rating: "3.0", title: "Clear expectations make a difference", body: "A casual connection worked best when we were both open about what we wanted. Feedback should focus on your own experience, not speculation or personal details.", tag: "Expectations", date: "Example feedback" }
 ];
 
 export default function Home() {
@@ -27,14 +27,14 @@ export default function Home() {
   }, []);
 
   const [category, setCategory] = useState("All experiences");
-  const [searchMode, setSearchMode] = useState<"profiles" | "reviews">("profiles");
+  const [searchMode, setSearchMode] = useState<"profiles" | "feedback">("profiles");
   const [searchFirstName, setSearchFirstName] = useState("");
   const [searchArea, setSearchArea] = useState("");
   const [townSuggestions, setTownSuggestions] = useState<string[]>([]);
   const [townSuggestionsOpen, setTownSuggestionsOpen] = useState(false);
   const [searchRadius, setSearchRadius] = useState("");
   const [searchGender, setSearchGender] = useState("");
-  const [searchReviewCategory, setSearchReviewCategory] = useState("All experiences");
+  const [searchFeedbackCategory, setSearchFeedbackCategory] = useState("All experiences");
   const [liveResults, setLiveResults] = useState<any[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -42,63 +42,63 @@ export default function Home() {
   const [showForm, setShowForm] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submissionAutoApproved, setSubmissionAutoApproved] = useState(false);
-  const [submissionMatch, setSubmissionMatch] = useState<{ public_slug: string; previous_review_count: number; profile_is_public: boolean } | null>(null);
+  const [submissionMatch, setSubmissionMatch] = useState<{ public_slug: string; previous_feedback_count: number; profile_is_public: boolean } | null>(null);
   const [personFirstName, setPersonFirstName] = useState("");
   const [personTown, setPersonTown] = useState("");
   const [personAge, setPersonAge] = useState("");
   const [personMobile, setPersonMobile] = useState("");
   const [personGender, setPersonGender] = useState("");
-  const [reviewCategory, setReviewCategory] = useState("Dating");
-  const [reviewRating, setReviewRating] = useState("5");
-  const [reviewHeadline, setReviewHeadline] = useState("");
-  const [reviewBody, setReviewBody] = useState("");
+  const [feedbackCategory, setFeedbackCategory] = useState("Dating");
+  const [feedbackRating, setFeedbackRating] = useState("5");
+  const [feedbackHeadline, setFeedbackHeadline] = useState("");
+  const [feedbackBody, setFeedbackBody] = useState("");
   const [submissionMessage, setSubmissionMessage] = useState("");
   const [duplicateWarning, setDuplicateWarning] = useState<{count:number}|null>(null);
   const [duplicateAcknowledged, setDuplicateAcknowledged] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [showClaim, setShowClaim] = useState(false);
-  const [publishedReviews, setPublishedReviews] = useState<any[]>([]);
+  const [publishedFeedback, setPublishedFeedback] = useState<any[]>([]);
 
-  async function loadPublishedReviews() {
+  async function loadPublishedFeedback() {
     const supabase = createClient();
-    // Fetch reviews as the primary records so the limit/order apply to reviews,
-    // not to an arbitrary first page of reviewed-person profiles.
+    // Fetch feedback as the primary records so the limit/order apply to feedback,
+    // not to an arbitrary first page of feedbacked-person profiles.
     const { data, error } = await supabase
-      .from("reviews")
-      .select("id,category,rating,headline,body,created_at,reviewer_display_name,reviewer_profile_slug,reviewed_people!inner(public_slug,public_first_name,publication_status)")
+      .from("feedback")
+      .select("id,category,rating,headline,body,created_at,feedbacker_display_name,feedbacker_profile_slug,feedbacked_people!inner(public_slug,public_first_name,publication_status)")
       .eq("status", "approved")
-      .eq("reviewed_people.publication_status", "approved")
+      .eq("feedbacked_people.publication_status", "approved")
       .order("created_at", { ascending: false })
       .limit(3);
     if (error) {
-      console.error("Unable to load homepage reviews:", error.message);
+      console.error("Unable to load homepage feedback:", error.message);
       return;
     }
-    const realReviews = (data || []).map((review: any) => {
-      const person = review.reviewed_people;
+    const realFeedback = (data || []).map((feedback: any) => {
+      const person = feedback.feedbacked_people;
       return {
-        id: review.id,
+        id: feedback.id,
         publicSlug: person.public_slug,
-        reviewedPersonFirstName: person.public_first_name,
-        category: review.category,
-        rating: String(review.rating),
-        title: review.headline,
-        body: review.body,
-        reviewerDisplayName: review.reviewer_display_name,
-        reviewerProfileSlug: review.reviewer_profile_slug,
-        tag: "Community review",
-        createdAt: review.created_at,
-        date: new Date(review.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
+        feedbackedPersonFirstName: person.public_first_name,
+        category: feedback.category,
+        rating: String(feedback.rating),
+        title: feedback.headline,
+        body: feedback.body,
+        feedbackerDisplayName: feedback.feedbacker_display_name,
+        feedbackerProfileSlug: feedback.feedbacker_profile_slug,
+        tag: "Community feedback",
+        createdAt: feedback.created_at,
+        date: new Date(feedback.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
         isExample: false
       };
     });
-    setPublishedReviews(realReviews);
+    setPublishedFeedback(realFeedback);
   }
 
   useEffect(() => {
-    loadPublishedReviews();
+    loadPublishedFeedback();
     const params = new URLSearchParams(window.location.search);
-    if (params.get("review") === "1") setShowForm(true);
+    if (params.get("feedback") === "1") setShowForm(true);
   }, []);
 
   useEffect(() => {
@@ -117,7 +117,7 @@ export default function Home() {
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [searchArea]);
 
-  async function submitReview(event: FormEvent<HTMLFormElement>) {
+  async function submitFeedback(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmissionMessage("");
     setSubmitting(true);
@@ -130,28 +130,28 @@ export default function Home() {
       }
       const { data: memberProfile } = await supabase.from("member_profiles").select("profile_completed_at").eq("id", user.id).maybeSingle();
       if (!memberProfile?.profile_completed_at) {
-        const { error: draftError } = await supabase.from("review_drafts").upsert({
+        const { error: draftError } = await supabase.from("feedback_drafts").upsert({
           author_id: user.id,
           person_first_name: personFirstName.trim(),
           person_town: personTown.trim() || null,
           person_age: personAge ? Number(personAge) : null,
           person_mobile: personMobile.trim(),
           person_gender: personGender || null,
-          category: reviewCategory,
-          rating: Number(reviewRating),
-          headline: reviewHeadline.trim(),
-          body: reviewBody.trim(),
+          category: feedbackCategory,
+          rating: Number(feedbackRating),
+          headline: feedbackHeadline.trim(),
+          body: feedbackBody.trim(),
           updated_at: new Date().toISOString()
         }, { onConflict: "author_id" });
         if (draftError) throw draftError;
-        setSubmissionMessage("Your review has been saved securely in Drafts. Complete your member profile, then return to your dashboard to view it.");
+        setSubmissionMessage("Your feedback has been saved securely in Drafts. Complete your member profile, then return to your dashboard to view it.");
         return;
       }
       if (!duplicateAcknowledged) {
         const { data: duplicateCheck, error: duplicateError } = await supabase.rpc("check_potential_duplicate", { p_mobile_number: personMobile.trim() });
         if (duplicateError) throw duplicateError;
         const duplicate = Array.isArray(duplicateCheck) ? duplicateCheck[0] : duplicateCheck;
-        if (duplicate?.matched) { setDuplicateWarning({ count: Number(duplicate.previous_review_count || 0) }); return; }
+        if (duplicate?.matched) { setDuplicateWarning({ count: Number(duplicate.previous_feedback_count || 0) }); return; }
       }
       const locationResponse = personTown.trim() ? await fetch(`/api/geocode?q=${encodeURIComponent(personTown.trim())}`) : null;
       const location = locationResponse?.ok ? await locationResponse.json() : null;
@@ -163,21 +163,21 @@ export default function Home() {
         p_latitude: location?.lat ? Number(location.lat) : null,
         p_longitude: location?.lon ? Number(location.lon) : null,
         p_target_mobile_number: personMobile.trim(),
-        p_category: reviewCategory,
-        p_rating: Number(reviewRating),
-        p_headline: reviewHeadline,
-        p_body: reviewBody
+        p_category: feedbackCategory,
+        p_rating: Number(feedbackRating),
+        p_headline: feedbackHeadline,
+        p_body: feedbackBody
       });
       if (error) throw error;
-      await supabase.from("review_drafts").delete().eq("author_id", user.id);
-      const matchResult = submissionResult as { person_id?: string; public_slug?: string; potential_match_found?: boolean; previous_review_count?: number; profile_is_public?: boolean; auto_approved?: boolean } | null;
-      setSubmissionMatch(matchResult?.potential_match_found && matchResult.public_slug ? { public_slug: matchResult.public_slug, previous_review_count: Number(matchResult.previous_review_count || 0), profile_is_public: !!matchResult.profile_is_public } : null);
-      if (duplicateAcknowledged && matchResult?.person_id) { const { error: flagError } = await supabase.rpc("mark_latest_review_potential_duplicate", { p_person_id: matchResult.person_id }); if (flagError) throw flagError; }
+      await supabase.from("feedback_drafts").delete().eq("author_id", user.id);
+      const matchResult = submissionResult as { person_id?: string; public_slug?: string; potential_match_found?: boolean; previous_feedback_count?: number; profile_is_public?: boolean; auto_approved?: boolean } | null;
+      setSubmissionMatch(matchResult?.potential_match_found && matchResult.public_slug ? { public_slug: matchResult.public_slug, previous_feedback_count: Number(matchResult.previous_feedback_count || 0), profile_is_public: !!matchResult.profile_is_public } : null);
+      if (duplicateAcknowledged && matchResult?.person_id) { const { error: flagError } = await supabase.rpc("mark_latest_feedback_potential_duplicate", { p_person_id: matchResult.person_id }); if (flagError) throw flagError; }
       setSubmissionAutoApproved(!!matchResult?.auto_approved && !duplicateAcknowledged);
       setDuplicateWarning(null); setDuplicateAcknowledged(false);
       setSubmitted(true);
-      if (matchResult?.auto_approved) await loadPublishedReviews();
-      setPersonFirstName(""); setPersonTown(""); setPersonAge(""); setPersonMobile(""); setPersonGender(""); setReviewHeadline(""); setReviewBody("");
+      if (matchResult?.auto_approved) await loadPublishedFeedback();
+      setPersonFirstName(""); setPersonTown(""); setPersonAge(""); setPersonMobile(""); setPersonGender(""); setFeedbackHeadline(""); setFeedbackBody("");
     } catch (error) {
       setSubmissionMessage(error instanceof Error ? error.message : "We couldn't submit your experience. Please try again.");
     } finally {
@@ -202,7 +202,7 @@ export default function Home() {
       }
 
       if (searchMode === "profiles") {
-        let request = supabase.from("reviewed_people")
+        let request = supabase.from("feedbacked_people")
           .select("id,public_first_name,town,public_slug,gender,latitude,longitude")
           .eq("publication_status", "approved");
         if (searchFirstName.trim()) request = request.ilike("public_first_name", `%${searchFirstName.trim()}%`);
@@ -221,7 +221,7 @@ export default function Home() {
             return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) <= radiusKm;
           });
         }
-        // Registered profiles are searched independently of review records.
+        // Registered profiles are searched independently of feedback records.
         // The RPC only accepts a town string, so pass the town portion without its county.
         const { data: memberMatches, error: memberError } = await supabase.rpc("search_public_member_profiles", {
           p_name: searchFirstName.trim() || null,
@@ -238,20 +238,20 @@ export default function Home() {
             public_slug: member.public_slug,
             gender: null,
             email_verified: !!member.email_verified,
-            reviews: []
+            feedback: []
           }));
         matches = [...matches, ...memberOnly];
         setLiveResults(matches);
         if (!matches.length) setSearchMessage("No profiles matched those filters. Try another name or town.");
       } else {
-        let request = supabase.from("reviewed_people")
-          .select("id,public_first_name,town,public_slug,gender,latitude,longitude,reviews!inner(id,category,rating,headline,body,created_at)")
+        let request = supabase.from("feedbacked_people")
+          .select("id,public_first_name,town,public_slug,gender,latitude,longitude,feedback!inner(id,category,rating,headline,body,created_at)")
           .eq("publication_status", "approved")
-          .eq("reviews.status", "approved");
+          .eq("feedback.status", "approved");
         if (searchFirstName.trim()) request = request.ilike("public_first_name", `%${searchFirstName.trim()}%`);
         if (townName) request = request.ilike("town", `%${townName}%`);
-        if (searchReviewCategory !== "All experiences") request = request.eq("reviews.category", searchReviewCategory);
-        const { data, error } = await request.order("created_at", { foreignTable: "reviews", ascending: false }).limit(500);
+        if (searchFeedbackCategory !== "All experiences") request = request.eq("feedback.category", searchFeedbackCategory);
+        const { data, error } = await request.order("created_at", { foreignTable: "feedback", ascending: false }).limit(500);
         if (error) throw error;
         let people = data || [];
         if (searchGender) people = people.filter((person: any) => person.gender === searchGender);
@@ -266,11 +266,11 @@ export default function Home() {
             return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) <= radiusKm;
           });
         }
-        const reviews = people.flatMap((person: any) => (person.reviews || []).map((review: any) => ({
-          ...review, public_slug: person.public_slug, public_first_name: person.public_first_name, town: person.town
+        const feedback = people.flatMap((person: any) => (person.feedback || []).map((feedback: any) => ({
+          ...feedback, public_slug: person.public_slug, public_first_name: person.public_first_name, town: person.town
         })));
-        setLiveResults(reviews);
-        if (!reviews.length) setSearchMessage("No published reviews matched those filters. Try another name, town or category.");
+        setLiveResults(feedback);
+        if (!feedback.length) setSearchMessage("No published feedback matched those filters. Try another name, town or category.");
       }
     } catch (error) {
       setSearchMessage(error instanceof Error ? error.message : "Search is temporarily unavailable.");
@@ -278,16 +278,17 @@ export default function Home() {
     } finally { setSearching(false); }
   }
 
-  const homepageItems = publishedReviews.length > 0 ? publishedReviews : examples.map((item) => ({ ...item, isExample: true }));
+  const exampleItems = examples.map((item, index) => ({ ...item, id: `example-${index}`, isExample: true }));
+  const homepageItems = [...publishedFeedback.slice(0, 3), ...exampleItems.slice(0, Math.max(0, 3 - publishedFeedback.length))];
   const visible = useMemo(() => homepageItems.filter((item) =>
     (category === "All experiences" || item.category === category)
-  ), [publishedReviews, category]);
+  ), [homepageItems, category]);
 
   return (
     <main>
       <header className="topbar">
         <a className="brand" href="#"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" className="brand-logo" /></a>
-        <nav><a href="#reviews">Explore</a><a href="#profiles">Claim a profile</a><a href="#standards">Our standards</a><a href="/help">Help &amp; FAQ</a></nav>
+        <nav><a href="#feedback">Explore</a><a href="#profiles">Claim a profile</a><a href="#standards">Our standards</a><a href="/help">Help &amp; FAQ</a></nav>
         <div className="header-actions">{isSignedIn ? <a className="header-signin" href="/account">Your account</a> : <><a className="header-register" href="/account/register">Create account</a><a className="header-signin" href="/account/login">Sign in</a></>}</div>
       </header>
 
@@ -296,33 +297,33 @@ export default function Home() {
         <div className="eyebrow"><span className="eyebrow-line" /> A MORE THOUGHTFUL WAY TO DATE</div>
         <h1>Real experiences.<br /><em>Better decisions.</em></h1>
         <p className="hero-copy">Dating and relationships are personal. Learn from honest experiences, reflect on your own, and make choices with a little more confidence.</p>
-        <div className="hero-actions"><button className="primary-btn" onClick={() => { setShowForm(true); setSubmitted(false); }}>Create review <span>↗</span></button><button className="text-btn" onClick={() => { setSearchMode("reviews"); setHasSearched(false); setLiveResults([]); document.getElementById("reviews")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Search reviews <span>↘</span></button></div>
+        <div className="hero-actions"><button className="primary-btn" onClick={() => { setShowForm(true); setSubmitted(false); }}>Leave feedback <span>↗</span></button><button className="text-btn" onClick={() => { setSearchMode("feedback"); setHasSearched(false); setLiveResults([]); document.getElementById("feedback")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Search feedback <span>↘</span></button></div>
         <div className="hero-note"><span className="note-star">✳</span> Built around respect, privacy and first-hand experiences.</div>
-        <div className="hero-review-stack" aria-label="Illustrative example reviews">
-          <article className="hero-review hero-review-back">
-            <div className="hero-review-top"><span>RELATIONSHIPS</span><strong>4.0 <StarRating score={4} /></strong></div>
+        <div className="hero-feedback-stack" aria-label="Illustrative example feedbacks">
+          <article className="hero-feedback hero-feedback-back">
+            <div className="hero-feedback-top"><span>RELATIONSHIPS</span><strong>4.0 <StarRating score={4} /></strong></div>
             <h3>Kindness matters</h3>
             <p>“I felt listened to and appreciated. The little things made the difference.”</p>
             <small>Illustrative example</small>
           </article>
-          <article className="hero-review hero-review-front">
-            <div className="hero-review-top"><span>DATING</span><strong>5.0 <StarRating score={5} /></strong></div>
+          <article className="hero-feedback hero-feedback-front">
+            <div className="hero-feedback-top"><span>DATING</span><strong>5.0 <StarRating score={5} /></strong></div>
             <h3>A lovely first date</h3>
             <p>“Easy conversation, thoughtful plans and a genuinely comfortable experience.”</p>
             <small>Illustrative example</small>
           </article>
-          <article className="hero-review hero-review-small">
-            <div className="hero-review-top"><span>CASUAL CONNECTIONS</span><strong>4.0 <i>★★★★★</i></strong></div>
+          <article className="hero-feedback hero-feedback-small">
+            <div className="hero-feedback-top"><span>CASUAL CONNECTIONS</span><strong>4.0 <i>★★★★★</i></strong></div>
             <h3>Clear from the start</h3>
             <p>“We were both honest about what we wanted.”</p>
             <small>Illustrative example</small>
           </article>
-          <article className="hero-review hero-review-bubble hero-review-four">
-            <div className="hero-review-top"><span>DATING</span><strong>4.0 <i>★★★★★</i></strong></div>
+          <article className="hero-feedback hero-feedback-bubble hero-feedback-four">
+            <div className="hero-feedback-top"><span>DATING</span><strong>4.0 <i>★★★★★</i></strong></div>
             <p>“Really thoughtful and easy to talk to.”</p>
           </article>
-          <article className="hero-review hero-review-bubble hero-review-five">
-            <div className="hero-review-top"><span>RELATIONSHIPS</span><strong>5.0 <i>★★★★★</i></strong></div>
+          <article className="hero-feedback hero-feedback-bubble hero-feedback-five">
+            <div className="hero-feedback-top"><span>RELATIONSHIPS</span><strong>5.0 <i>★★★★★</i></strong></div>
             <p>“Made me feel valued and respected.”</p>
           </article>
         </div>
@@ -337,7 +338,7 @@ export default function Home() {
             <span className="pathway-icon">♡</span>
             <h2>Give feedback</h2>
             <p>Share honest, first-hand feedback about your experience — positive, negative or somewhere in between. Help others make more informed dating decisions.</p>
-            <div className="pathway-example-review"><div className="pathway-example-rating"><strong>5.0</strong><StarRating score={5} /><span className="rating-flag green" role="img" aria-label="Green flag: positive rating" title="Green flag: positive rating">⚑︎</span><small>EXAMPLE REVIEW</small></div><h3>A genuinely lovely first date</h3><p>“Conversation flowed naturally, plans were thoughtful and I felt comfortable being myself. A really positive experience.”</p></div>
+            <div className="pathway-example-feedback"><div className="pathway-example-rating"><strong>5.0</strong><StarRating score={5} /><span className="rating-flag green" role="img" aria-label="Green flag: positive rating" title="Green flag: positive rating">⚑︎</span><small>EXAMPLE REVIEW</small></div><h3>A genuinely lovely first date</h3><p>“Conversation flowed naturally, plans were thoughtful and I felt comfortable being myself. A really positive experience.”</p></div>
           </div>
           <button className="pathway-link" onClick={() => { setShowForm(true); setSubmitted(false); }}>Leave feedback <span>↗</span></button>
         </article>
@@ -360,39 +361,39 @@ export default function Home() {
         </article>
       </section>
 
-      <section className="reviews-section" id="reviews">
+      <section className="feedback-section" id="feedback">
         <div className="section-heading"><div><div className="eyebrow dark"><span className="eyebrow-line" /> THE COMMUNITY JOURNAL</div><h2>Experiences worth<br /><em>learning from.</em></h2></div><p>Every story is a perspective, not a verdict. Browse thoughtful accounts shared to help others navigate modern relationships.</p></div>
         <div className="advanced-search-panel search-mode-panel">
           <div className="search-mode-switch" role="group" aria-label="Choose what to search">
             <button type="button" className={searchMode === "profiles" ? "search-mode-option active" : "search-mode-option"} onClick={() => { setSearchMode("profiles"); setHasSearched(false); setLiveResults([]); setSearchMessage(""); }}>Search profiles</button>
-            <button type="button" className={searchMode === "reviews" ? "search-mode-option active" : "search-mode-option"} onClick={() => { setSearchMode("reviews"); setHasSearched(false); setLiveResults([]); setSearchMessage(""); }}>Search reviews</button>
+            <button type="button" className={searchMode === "feedback" ? "search-mode-option active" : "search-mode-option"} onClick={() => { setSearchMode("feedback"); setHasSearched(false); setLiveResults([]); setSearchMessage(""); }}>Search feedback</button>
           </div>
           <label>{searchMode === "profiles" ? "First name" : "Person's first name"}<input value={searchFirstName} onChange={e => setSearchFirstName(e.target.value)} placeholder="Enter a first name" maxLength={40} /></label>
           <label className="homepage-town-field">Town or postcode<input value={searchArea} onChange={e => { setSearchArea(e.target.value); setTownSuggestionsOpen(true); }} onFocus={() => { if (townSuggestions.length) setTownSuggestionsOpen(true); }} onBlur={() => window.setTimeout(() => setTownSuggestionsOpen(false), 150)} placeholder="e.g. Three Bridges or SW1A 1AA" maxLength={80} autoComplete="off" aria-autocomplete="list" aria-expanded={townSuggestionsOpen && townSuggestions.length > 0} />{townSuggestionsOpen && townSuggestions.length > 0 && <div className="town-suggestions homepage-town-suggestions" role="listbox" aria-label="Town suggestions">{townSuggestions.map((town) => <button type="button" className="town-suggestion" role="option" aria-selected={searchArea === town} key={town} onMouseDown={(event) => event.preventDefault()} onClick={() => { setSearchArea(town); setTownSuggestionsOpen(false); setTownSuggestions([]); }}>{town}</button>)}</div>}</label>
-          {searchMode === "reviews" && <label>Within radius<select value={searchRadius} onChange={e => setSearchRadius(e.target.value)}><option value="">No radius (town match)</option>{Array.from({length:20},(_,i)=>(i+1)*5).map(miles=><option key={miles} value={String(miles)}>{miles} miles</option>)}</select></label>}
-          {searchMode === "reviews" && <label>Gender<select value={searchGender} onChange={e => setSearchGender(e.target.value)}><option value="">Any gender</option><option value="Woman">Woman</option><option value="Man">Man</option><option value="Non-binary">Non-binary</option><option value="Prefer not to say">Prefer not to say</option></select></label>}
-          {searchMode === "reviews" && <label>Experience category<select value={searchReviewCategory} onChange={e => setSearchReviewCategory(e.target.value)}>{categories.map(item => <option key={item} value={item}>{categoryLabel(item)}</option>)}</select></label>}
-          <button className="primary-btn" onClick={runAdvancedSearch} disabled={searching}>{searching ? "Searching…" : searchMode === "profiles" ? "Search profiles" : "Search reviews"} ↗</button>
+          {searchMode === "feedback" && <label>Within radius<select value={searchRadius} onChange={e => setSearchRadius(e.target.value)}><option value="">No radius (town match)</option>{Array.from({length:20},(_,i)=>(i+1)*5).map(miles=><option key={miles} value={String(miles)}>{miles} miles</option>)}</select></label>}
+          {searchMode === "feedback" && <label>Gender<select value={searchGender} onChange={e => setSearchGender(e.target.value)}><option value="">Any gender</option><option value="Woman">Woman</option><option value="Man">Man</option><option value="Non-binary">Non-binary</option><option value="Prefer not to say">Prefer not to say</option></select></label>}
+          {searchMode === "feedback" && <label>Experience category<select value={searchFeedbackCategory} onChange={e => setSearchFeedbackCategory(e.target.value)}>{categories.map(item => <option key={item} value={item}>{categoryLabel(item)}</option>)}</select></label>}
+          <button className="primary-btn" onClick={runAdvancedSearch} disabled={searching}>{searching ? "Searching…" : searchMode === "profiles" ? "Search profiles" : "Search feedback"} ↗</button>
         </div>
-        {hasSearched && <div className="live-search-results"><h3>{searchMode === "profiles" ? "Profile results" : "Review results"} ({liveResults.length})</h3>{searchMessage && <p>{searchMessage}</p>}
+        {hasSearched && <div className="live-search-results"><h3>{searchMode === "profiles" ? "Profile results" : "Feedback results"} ({liveResults.length})</h3>{searchMessage && <p>{searchMessage}</p>}
           {searchMode === "profiles" ? liveResults.map(person => <article key={person.id}><div><strong>{person.public_first_name}</strong><span>{person.town}{person.gender ? ` · ${person.gender}` : ""}</span>{person.email_verified && <small className="claimed-pill">✓ Verified Account</small>}</div><a href={`/profile/${person.public_slug}`}>View profile ↗</a></article>) :
-            liveResults.map(review => <article key={review.id}><div><strong>{review.headline}</strong><span>{categoryLabel(review.category)} · {review.rating}/5 · {review.public_first_name} · {review.town}</span></div><p>{review.body}</p><a href={`/profile/${review.public_slug}`}>View profile ↗</a></article>)}
+            liveResults.map(feedback => <article key={feedback.id}><div><strong>{feedback.headline}</strong><span>{categoryLabel(feedback.category)} · {feedback.rating}/5 · {feedback.public_first_name} · {feedback.town}</span></div><p>{feedback.body}</p><a href={`/profile/${feedback.public_slug}`}>View profile ↗</a></article>)}
         </div>}
         <div className="filters">{categories.map(item => <button key={item} className={category === item ? "filter active" : "filter"} onClick={() => setCategory(item)}>{categoryLabel(item)}</button>)}</div>
-        <div className="review-grid">{visible.map((item: any) => <article className="review-card" key={item.id || item.title}><div className="card-top"><span className="card-category">{categoryLabel(item.category)}</span><span className="card-date">{item.date}</span></div>{!item.isExample && <div className="review-attribution"><div className="reviewer-byline">Reviewed by {item.reviewerProfileSlug ? <a href={`/profile/${encodeURIComponent(item.reviewerProfileSlug)}`}>{item.reviewerDisplayName || "Trystpilot member"}</a> : <span>{item.reviewerDisplayName || "Trystpilot member"}</span>}</div><div className="review-subject">Review of <a href={`/profile/${encodeURIComponent(item.publicSlug)}`}>{item.reviewedPersonFirstName || "Trystpilot member"}</a></div></div>}<div className="rating"><strong>{item.rating}</strong><StarRating score={Number(item.rating)} /><span className={`rating-flag ${ratingFlagTone(item.rating)}`} role="img" aria-label={ratingFlagLabel(item.rating)} title={ratingFlagLabel(item.rating)}>⚑︎</span></div><h3>{item.title}</h3><p>{item.body}</p><div className="card-bottom"><span className="topic-tag">{item.tag}</span>{item.isExample ? <span className="read-more">Example story</span> : <a className="read-more" href={`/profile/${item.publicSlug}`}>View profile ↗</a>}</div></article>)}</div>
+        <div className="feedback-grid">{visible.map((item: any) => <article className="feedback-card" key={item.id || item.title}><div className="card-top"><span className="card-category">{categoryLabel(item.category)}</span><span className="card-date">{item.date}</span></div>{!item.isExample && <div className="feedback-attribution"><div className="feedbacker-byline">Shared by {item.feedbackerProfileSlug ? <a href={`/profile/${encodeURIComponent(item.feedbackerProfileSlug)}`}>{item.feedbackerDisplayName || "Trystpilot member"}</a> : <span>{item.feedbackerDisplayName || "Trystpilot member"}</span>}</div><div className="feedback-subject">Feedback about <a href={`/profile/${encodeURIComponent(item.publicSlug)}`}>{item.feedbackedPersonFirstName || "Trystpilot member"}</a></div></div>}<div className="rating"><strong>{item.rating}</strong><StarRating score={Number(item.rating)} /><span className={`rating-flag ${ratingFlagTone(item.rating)}`} role="img" aria-label={ratingFlagLabel(item.rating)} title={ratingFlagLabel(item.rating)}>⚑︎</span></div><h3>{item.title}</h3><p>{item.body}</p><div className="card-bottom"><span className="topic-tag">{item.tag}</span>{item.isExample ? <span className="read-more">Example feedback</span> : <a className="read-more" href={`/profile/${item.publicSlug}`}>View profile ↗</a>}</div></article>)}</div>
         {visible.length === 0 && <p className="empty">No experiences match that search. Try another term or category.</p>}
-        {publishedReviews.length === 0 && <p className="sample-note">Illustrative examples are shown until community reviews are available.</p>}
+        {publishedFeedback.length === 0 && <p className="sample-note">Illustrative examples are shown until community feedback is available.</p>}
       </section>
 
-      <section className="profiles-section" id="profiles"><div className="section-heading"><div><div className="eyebrow dark"><span className="eyebrow-line" /> YOUR PROFILE, YOUR CHOICE</div><h2>Good experiences<br /><em>worth sharing.</em></h2></div><p>Claim your profile, bring together the reviews linked to you, and share one simple link with someone you are getting to know.</p></div><div className="profile-feature"><div className="profile-feature-top"><div className="profile-avatar"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=240&h=240&fit=crop&crop=faces" alt="Illustrative portrait of a man" /></div><div className="profile-feature-name"><h3>James</h3><span>Brighton · Example profile</span></div><span className="claimed-pill">✓ Claimed profile</span></div><div className="profile-stats"><div><strong>4.8/5 <span className="rating-flag green" role="img" aria-label="Green flag: positive rating" title="Green flag: positive rating">⚑︎</span></strong><span>Example average</span></div><div><strong>6</strong><span>Published reviews</span></div><div><strong>3</strong><span>Experience categories</span></div></div><p className="profile-feature-copy">A public profile brings together approved reviews linked to this person. Only their first name and town are shown in this example.</p><div className="profile-feature-actions"><a className="primary-btn" href="/profile/james-smith-4821">View example profile <span>↗</span></a><button className="text-btn profile-claim-btn" onClick={() => setShowClaim(true)}>How do I claim mine? ↗</button></div><div className="share-link-preview"><span>trystpilot.co.uk/profile/james-smith-4821</span><a href="/profile/james-smith-4821">Open link ↗</a></div></div><p className="sample-note">James and all reviews shown are fictional examples. The portrait is a generic illustrative image, not a real Trystpilot member.</p></section>
+      <section className="profiles-section" id="profiles"><div className="section-heading"><div><div className="eyebrow dark"><span className="eyebrow-line" /> YOUR PROFILE, YOUR CHOICE</div><h2>Good experiences<br /><em>worth sharing.</em></h2></div><p>Claim your profile, bring together the feedback linked to you, and share one simple link with someone you are getting to know.</p></div><div className="profile-feature"><div className="profile-feature-top"><div className="profile-avatar"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=240&h=240&fit=crop&crop=faces" alt="Illustrative portrait of a man" /></div><div className="profile-feature-name"><h3>James</h3><span>Brighton · Example profile</span></div><span className="claimed-pill">✓ Claimed profile</span></div><div className="profile-stats"><div><strong>4.8/5 <span className="rating-flag green" role="img" aria-label="Green flag: positive rating" title="Green flag: positive rating">⚑︎</span></strong><span>Example average</span></div><div><strong>6</strong><span>Published feedback</span></div><div><strong>3</strong><span>Experience categories</span></div></div><p className="profile-feature-copy">A public profile brings together approved feedback linked to this person. Only their first name and town are shown in this example.</p><div className="profile-feature-actions"><a className="primary-btn" href="/profile/james-smith-4821">View example profile <span>↗</span></a><button className="text-btn profile-claim-btn" onClick={() => setShowClaim(true)}>How do I claim mine? ↗</button></div><div className="share-link-pfeedback"><span>trystpilot.co.uk/profile/james-smith-4821</span><a href="/profile/james-smith-4821">Open link ↗</a></div></div><p className="sample-note">James and all feedback shown are fictional examples. The portrait is a generic illustrative image, not a real Trystpilot member.</p></section>
 
       <section className="standards" id="standards"><div className="standards-copy"><div className="eyebrow"><span className="eyebrow-line" /> OUR PROMISE</div><h2>Honest stories.<br /><em>Handled responsibly.</em></h2><p>Trust starts with how a community treats people. Trystpilot is being designed around clear standards, careful moderation and respect for privacy.</p></div><div className="standard-list"><div><span>01</span><section><h3>First-hand experiences</h3><p>Share what you personally experienced. Keep speculation and hearsay out.</p></section></div><div><span>02</span><section><h3>Privacy by design</h3><p>No addresses, contact details, intimate images or identifying personal information.</p></section></div><div><span>03</span><section><h3>Fairness and moderation</h3><p>Reports, complaints and a right-to-reply process are essential before public publishing.</p></section></div></div></section>
 
       <section className="closing"><div className="eyebrow"><span className="eyebrow-line" /> YOUR EXPERIENCE MATTERS</div><h2>Make space for<br /><em>better conversations.</em></h2><button className="primary-btn" onClick={() => { setShowForm(true); setSubmitted(false); }}>Share an experience <span>↗</span></button></section>
-      <footer><a className="brand" href="#"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" className="brand-logo" /></a><div className="footer-links"><a href="/account/login">Sign in</a><a href="/account/register">Create account</a><a href="/claim">Claim a profile</a><a href="/dating-reviews">Dating reviews</a><a href="/relationship-experiences">Relationship experiences</a><a href="/how-it-works">How it works</a><a href="/share-your-experience">Share your experience</a><a href="/report">Report a concern</a><a href="/contact">Contact us</a><a href="/account-recovery">Account recovery</a><a href="/privacy">Privacy</a><a href="/community-standards">Community standards</a><a href="/review-policy">Reviews &amp; complaints</a><a href="/terms">Terms</a><a href="/cookies">Cookies</a><a href="/admin/login">Staff access</a></div><span>Thoughtful by design. Built with care.</span><span>© 2026 Trystpilot</span></footer>
+      <footer><a className="brand" href="#"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot" className="brand-logo" /></a><div className="footer-links"><a href="/account/login">Sign in</a><a href="/account/register">Create account</a><a href="/claim">Claim a profile</a><a href="/dating-feedback">Dating feedback</a><a href="/relationship-experiences">Relationship experiences</a><a href="/how-it-works">How it works</a><a href="/share-your-experience">Share your experience</a><a href="/report">Report a concern</a><a href="/contact">Contact us</a><a href="/account-recovery">Account recovery</a><a href="/privacy">Privacy</a><a href="/community-standards">Community standards</a><a href="/feedback-policy">Feedback &amp; complaints</a><a href="/terms">Terms</a><a href="/cookies">Cookies</a><a href="/admin/login">Staff access</a></div><span>Thoughtful by design. Built with care.</span><span>© 2026 Trystpilot</span></footer>
 
-      {showClaim && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowClaim(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="claim-title"><button className="modal-close" onClick={() => setShowClaim(false)} aria-label="Close">×</button><div className="eyebrow dark">CLAIM YOUR PROFILE</div><h2 id="claim-title">Make it<br /><em>yours.</em></h2><p>In the full service, you will create an account, find the profile linked to you and verify access to the mobile number associated with it. You will then be able to request ownership and, once approved, respond to reviews and share your profile link.</p><div className="privacy-reminder">Photographic ID checks are not part of this first stage. This preview does not collect details or submit a claim.</div><button className="primary-btn full" onClick={() => setShowClaim(false)}>Got it</button></section></div>}
-      {showForm && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowForm(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button className="modal-close" onClick={() => setShowForm(false)} aria-label="Close">×</button>{submitted ? <><div className="eyebrow dark">{submissionAutoApproved ? "AUTOMATICALLY APPROVED" : "RECEIVED FOR REVIEW"}</div><h2 id="modal-title">Thank<br /><em>you.</em></h2><p>{submissionAutoApproved ? "Your 4- or 5-star review passed our initial safety checks and has been automatically approved. If the associated profile is already public, the review can now appear there." : "Your experience has been saved privately and is awaiting moderation. It will not appear publicly unless approved by the Trystpilot team."}</p>{submissionMatch && <div className="privacy-reminder"><strong>Potential profile match found.</strong><p>We found an existing profile associated with the mobile number you entered{submissionMatch.previous_review_count > 0 ? `, with ${submissionMatch.previous_review_count} previous ${submissionMatch.previous_review_count === 1 ? "review" : "reviews"} linked to it` : ""}. This is a possible number match, not confirmation of identity or proof that experiences overlapped.</p>{submissionMatch.profile_is_public ? <a className="review-report-link" href={`/profile/${submissionMatch.public_slug}`} target="_blank" rel="noreferrer">View the matching profile ↗</a> : <p>The profile is not publicly available yet, so there is no public link to open at this stage.</p>}</div>}<button className="primary-btn" onClick={() => { setShowForm(false); setSubmitted(false); setSubmissionMatch(null); setSubmissionAutoApproved(false); }}>Close</button></> : <><div className="eyebrow dark">SHARE WITH CARE</div><h2 id="modal-title">Tell your<br /><em>story.</em></h2><p className="form-intro">Sign in is required. New profile details and reviews are held for moderation before anything is made public.</p><form onSubmit={submitReview}><label>Person's first name<input value={personFirstName} onChange={e => setPersonFirstName(e.target.value)} maxLength={40} required placeholder="First name only" /></label><label>Age (optional)<input type="number" min="18" max="120" value={personAge} onChange={e => setPersonAge(e.target.value)} placeholder="Age, if known" /></label><label>Town or city (optional)<input value={personTown} onChange={e => setPersonTown(e.target.value)} maxLength={80} placeholder="Add a town or city if known" /></label><label>Person’s mobile number<input type="tel" value={personMobile} onChange={e => setPersonMobile(e.target.value)} required placeholder="Mobile number of the person you are reviewing" /></label><p className="portal-note">You do not need to find or create a profile first. We use this private number to group feedback for the same person. If they join later with the same number, their existing feedback can be linked to their account. The number is never shown publicly.</p><label>Gender (optional)<select value={personGender} onChange={e => setPersonGender(e.target.value)}><option value="">Prefer not to say</option><option value="Woman">Woman</option><option value="Man">Man</option><option value="Non-binary">Non-binary</option></select></label><label>Experience category<select value={reviewCategory} onChange={e => setReviewCategory(e.target.value)}><option>Dating</option><option>Relationships</option><option>Casual &amp; Hookups</option></select></label><label>Your rating<select value={reviewRating} onChange={e => setReviewRating(e.target.value)}><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Mixed</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label><label>Review headline<input value={reviewHeadline} onChange={e => setReviewHeadline(e.target.value)} minLength={5} maxLength={120} required placeholder="Summarise your experience" /></label><label>Your experience<textarea rows={5} value={reviewBody} onChange={e => setReviewBody(e.target.value)} minLength={20} maxLength={3000} required placeholder="Focus on what you personally experienced. Avoid names and identifying details." /></label><div className="privacy-reminder">Do not include surnames, contact details, addresses, workplaces, intimate images or other identifying information. Only share first-hand experiences.</div><label className="consent"><input type="checkbox" required /> I confirm this is a first-hand account and contains no identifying personal information.</label>{submissionMessage && <p className="portal-note" role="alert">{submissionMessage} <a href="/account/register" target="_blank" rel="noreferrer">Create an account</a> or <a href="/account/login" target="_blank" rel="noreferrer">sign in</a> · <a href="/account" target="_blank" rel="noreferrer">Complete your profile</a>.</p>}{duplicateWarning && <div className="privacy-reminder" role="alert"><strong>Potential duplicate review.</strong><p>There are {duplicateWarning.count} existing {duplicateWarning.count===1?"review":"reviews"} linked to this mobile number. This may be a repeat submission. A number match is not proof of identity or that experiences overlap. If you continue, your review will be sent to the admin team for manual moderation.</p><button type="button" className="primary-btn" onClick={()=>{setDuplicateAcknowledged(true);setDuplicateWarning(null);}}>I understand — continue</button><button type="button" className="text-btn" onClick={()=>{setDuplicateWarning(null);setDuplicateAcknowledged(false);}}>Go back</button></div>}<button className="primary-btn full" type="submit" disabled={submitting}>{submitting ? "Submitting…" : "Submit review"} <span>↗</span></button></form></>}</section></div>}
+      {showClaim && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowClaim(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="claim-title"><button className="modal-close" onClick={() => setShowClaim(false)} aria-label="Close">×</button><div className="eyebrow dark">CLAIM YOUR PROFILE</div><h2 id="claim-title">Make it<br /><em>yours.</em></h2><p>In the full service, you will create an account, find the profile linked to you and verify access to the mobile number associated with it. You will then be able to request ownership and, once approved, respond to feedback and share your profile link.</p><div className="privacy-reminder">Photographic ID checks are not part of this first stage. This pfeedback does not collect details or submit a claim.</div><button className="primary-btn full" onClick={() => setShowClaim(false)}>Got it</button></section></div>}
+      {showForm && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setShowForm(false); }}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button className="modal-close" onClick={() => setShowForm(false)} aria-label="Close">×</button>{submitted ? <><div className="eyebrow dark">{submissionAutoApproved ? "AUTOMATICALLY APPROVED" : "RECEIVED FOR REVIEW"}</div><h2 id="modal-title">Thank<br /><em>you.</em></h2><p>{submissionAutoApproved ? "Your 4- or 5-star feedback passed our initial safety checks and has been automatically approved. If the associated profile is already public, the feedback can now appear there." : "Your experience has been saved privately and is awaiting moderation. It will not appear publicly unless approved by the Trystpilot team."}</p>{submissionMatch && <div className="privacy-reminder"><strong>Potential profile match found.</strong><p>We found an existing profile associated with the mobile number you entered{submissionMatch.previous_feedback_count > 0 ? `, with ${submissionMatch.previous_feedback_count} previous ${submissionMatch.previous_feedback_count === 1 ? "feedback" : "feedback"} linked to it` : ""}. This is a possible number match, not confirmation of identity or proof that experiences overlapped.</p>{submissionMatch.profile_is_public ? <a className="feedback-report-link" href={`/profile/${submissionMatch.public_slug}`} target="_blank" rel="noreferrer">View the matching profile ↗</a> : <p>The profile is not publicly available yet, so there is no public link to open at this stage.</p>}</div>}<button className="primary-btn" onClick={() => { setShowForm(false); setSubmitted(false); setSubmissionMatch(null); setSubmissionAutoApproved(false); }}>Close</button></> : <><div className="eyebrow dark">SHARE WITH CARE</div><h2 id="modal-title">Tell your<br /><em>story.</em></h2><p className="form-intro">Sign in is required. New profile details and feedback are held for moderation before anything is made public.</p><form onSubmit={submitFeedback}><label>Person's first name<input value={personFirstName} onChange={e => setPersonFirstName(e.target.value)} maxLength={40} required placeholder="First name only" /></label><label>Age (optional)<input type="number" min="18" max="120" value={personAge} onChange={e => setPersonAge(e.target.value)} placeholder="Age, if known" /></label><label>Town or city (optional)<input value={personTown} onChange={e => setPersonTown(e.target.value)} maxLength={80} placeholder="Add a town or city if known" /></label><label>Person’s mobile number<input type="tel" value={personMobile} onChange={e => setPersonMobile(e.target.value)} required placeholder="Mobile number of the person you are sharing feedback about" /></label><p className="portal-note">You do not need to find or create a profile first. We use this private number to group feedback for the same person. If they join later with the same number, their existing feedback can be linked to their account. The number is never shown publicly.</p><label>Gender (optional)<select value={personGender} onChange={e => setPersonGender(e.target.value)}><option value="">Prefer not to say</option><option value="Woman">Woman</option><option value="Man">Man</option><option value="Non-binary">Non-binary</option></select></label><label>Experience category<select value={feedbackCategory} onChange={e => setFeedbackCategory(e.target.value)}><option>Dating</option><option>Relationships</option><option>Casual &amp; Hookups</option></select></label><label>Your rating<select value={feedbackRating} onChange={e => setFeedbackRating(e.target.value)}><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Mixed</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label><label>Feedback headline<input value={feedbackHeadline} onChange={e => setFeedbackHeadline(e.target.value)} minLength={5} maxLength={120} required placeholder="Summarise your experience" /></label><label>Your experience<textarea rows={5} value={feedbackBody} onChange={e => setFeedbackBody(e.target.value)} minLength={20} maxLength={3000} required placeholder="Focus on what you personally experienced. Avoid names and identifying details." /></label><div className="privacy-reminder">Do not include surnames, contact details, addresses, workplaces, intimate images or other identifying information. Only share first-hand experiences.</div><label className="consent"><input type="checkbox" required /> I confirm this is a first-hand account and contains no identifying personal information.</label>{submissionMessage && <p className="portal-note" role="alert">{submissionMessage} <a href="/account/register" target="_blank" rel="noreferrer">Create an account</a> or <a href="/account/login" target="_blank" rel="noreferrer">sign in</a> · <a href="/account" target="_blank" rel="noreferrer">Complete your profile</a>.</p>}{duplicateWarning && <div className="privacy-reminder" role="alert"><strong>Potential duplicate feedback.</strong><p>There are {duplicateWarning.count} existing {duplicateWarning.count===1?"feedback":"feedback"} linked to this mobile number. This may be a repeat submission. A number match is not proof of identity or that experiences overlap. If you continue, your feedback will be sent to the admin team for manual moderation.</p><button type="button" className="primary-btn" onClick={()=>{setDuplicateAcknowledged(true);setDuplicateWarning(null);}}>I understand — continue</button><button type="button" className="text-btn" onClick={()=>{setDuplicateWarning(null);setDuplicateAcknowledged(false);}}>Go back</button></div>}<button className="primary-btn full" type="submit" disabled={submitting}>{submitting ? "Submitting…" : "Submit feedback"} <span>↗</span></button></form></>}</section></div>}
     </main>
   );
 }
