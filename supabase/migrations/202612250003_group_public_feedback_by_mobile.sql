@@ -1,8 +1,10 @@
--- Display all approved feedback associated with the same private mobile-number match.
--- The number is used only inside this security-definer function and is never returned.
--- Names, ages and towns are deliberately not used as matching keys.
+-- Group approved public feedback by the private, normalised mobile number.
+-- The mobile number is used only inside this function and is never returned.
+-- Reviewer-supplied age and town are deliberately excluded from public output.
 
-create or replace function public.get_public_feedback_for_person(p_person_id uuid)
+drop function if exists public.get_public_feedback_for_person(uuid);
+
+create function public.get_public_feedback_for_person(p_person_id uuid)
 returns table (
   id uuid,
   category text,
@@ -11,9 +13,7 @@ returns table (
   body text,
   created_at timestamptz,
   reviewer_display_name text,
-  reviewer_profile_slug text,
-  reviewed_person_age integer,
-  reviewed_person_town text
+  reviewer_profile_slug text
 )
 language plpgsql
 stable
@@ -36,8 +36,7 @@ begin
 
   return query
     select r.id, r.category, r.rating, r.headline, r.body, r.created_at,
-      r.reviewer_display_name, r.reviewer_profile_slug,
-      r.reviewed_person_age, r.reviewed_person_town
+      r.reviewer_display_name, r.reviewer_profile_slug
     from public.reviews r
     where r.status = 'approved'
       and (
