@@ -36,6 +36,7 @@ export default function Home() {
   const [townSuggestionsOpen, setTownSuggestionsOpen] = useState(false);
   const [searchRadius, setSearchRadius] = useState("");
   const [searchGender, setSearchGender] = useState("");
+  const [searchReviewCategory, setSearchReviewCategory] = useState("All experiences");
   const [liveResults, setLiveResults] = useState<any[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -250,7 +251,7 @@ export default function Home() {
           .eq("reviews.status", "approved");
         if (searchFirstName.trim()) request = request.ilike("public_first_name", `%${searchFirstName.trim()}%`);
         if (townName) request = request.ilike("town", `%${townName}%`);
-        if (category !== "All experiences") request = request.eq("reviews.category", category);
+        if (searchReviewCategory !== "All experiences") request = request.eq("reviews.category", searchReviewCategory);
         const { data, error } = await request.order("created_at", { foreignTable: "reviews", ascending: false }).limit(500);
         if (error) throw error;
         let people = data || [];
@@ -374,7 +375,7 @@ export default function Home() {
           <label className="homepage-town-field">Town or postcode<input value={searchArea} onChange={e => { setSearchArea(e.target.value); setTownSuggestionsOpen(true); }} onFocus={() => { if (townSuggestions.length) setTownSuggestionsOpen(true); }} onBlur={() => window.setTimeout(() => setTownSuggestionsOpen(false), 150)} placeholder="e.g. Three Bridges or SW1A 1AA" maxLength={80} autoComplete="off" aria-autocomplete="list" aria-expanded={townSuggestionsOpen && townSuggestions.length > 0} />{townSuggestionsOpen && townSuggestions.length > 0 && <div className="town-suggestions homepage-town-suggestions" role="listbox" aria-label="Town suggestions">{townSuggestions.map((town) => <button type="button" className="town-suggestion" role="option" aria-selected={searchArea === town} key={town} onMouseDown={(event) => event.preventDefault()} onClick={() => { setSearchArea(town); setTownSuggestionsOpen(false); setTownSuggestions([]); }}>{town}</button>)}</div>}</label>
           {searchMode === "reviews" && <label>Within radius<select value={searchRadius} onChange={e => setSearchRadius(e.target.value)}><option value="">No radius (town match)</option>{Array.from({length:20},(_,i)=>(i+1)*5).map(miles=><option key={miles} value={String(miles)}>{miles} miles</option>)}</select></label>}
           {searchMode === "reviews" && <label>Gender<select value={searchGender} onChange={e => setSearchGender(e.target.value)}><option value="">Any gender</option><option value="Woman">Woman</option><option value="Man">Man</option><option value="Non-binary">Non-binary</option><option value="Prefer not to say">Prefer not to say</option></select></label>}
-          {searchMode === "reviews" && <label>Experience category<select value={category} onChange={e => setCategory(e.target.value)}>{categories.map(item => <option key={item} value={item}>{categoryLabel(item)}</option>)}</select></label>}
+          {searchMode === "reviews" && <label>Experience category<select value={searchReviewCategory} onChange={e => setSearchReviewCategory(e.target.value)}>{categories.map(item => <option key={item} value={item}>{categoryLabel(item)}</option>)}</select></label>}
           <button className="primary-btn" onClick={runAdvancedSearch} disabled={searching}>{searching ? "Searching…" : searchMode === "profiles" ? "Search profiles" : "Search reviews"} ↗</button>
         </div>}
         {hasSearched && <div className="live-search-results"><h3>{searchMode === "profiles" ? "Profile results" : "Review results"} ({liveResults.length})</h3>{searchMessage && <p>{searchMessage}</p>}
