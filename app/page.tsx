@@ -203,7 +203,7 @@ export default function Home() {
 
       if (searchMode === "profiles") {
         let request = supabase.from("reviewed_people")
-          .select("id,public_first_name,town,public_slug,gender,latitude,longitude")
+          .select("id,public_first_name,town,public_slug,gender,claim_status,latitude,longitude")
           .eq("publication_status", "approved");
         if (searchFirstName.trim()) request = request.ilike("public_first_name", `%${searchFirstName.trim()}%`);
         if (townName) request = request.ilike("town", `%${townName}%`);
@@ -237,6 +237,7 @@ export default function Home() {
             town: member.town,
             public_slug: member.public_slug,
             gender: null,
+            claim_status: null,
             email_verified: !!member.email_verified,
             reviews: []
           }));
@@ -376,7 +377,7 @@ export default function Home() {
           <button className="primary-btn" onClick={runAdvancedSearch} disabled={searching}>{searching ? "Searching…" : searchMode === "profiles" ? "Search profiles" : "Search feedback"} ↗</button>
         </div>
         {hasSearched && <div className="live-search-results"><h3>{searchMode === "profiles" ? "Profile results" : "Feedback results"} ({liveResults.length})</h3>{searchMessage && <p>{searchMessage}</p>}
-          {searchMode === "profiles" ? liveResults.map(person => <article key={person.id}><div><strong>{person.public_first_name}</strong><span>{person.town}{person.gender ? ` · ${person.gender}` : ""}</span>{person.email_verified && <small className="claimed-pill">✓ Verified Account</small>}</div><a href={`/profile/${person.public_slug}`}>View profile ↗</a></article>) :
+          {searchMode === "profiles" ? liveResults.map(person => <article key={person.id}><div className="profile-search-result-details"><strong>{person.public_first_name}</strong><span>{person.town}{person.gender ? ` · ${person.gender}` : ""}</span>{person.claim_status === "claimed" ? <small className="profile-verification-badge profile-verification-badge--verified">✓ Verified profile</small> : person.email_verified ? <small className="claimed-pill">✓ Verified Account</small> : <small className="profile-verification-badge profile-verification-badge--unverified">Unverified</small>}</div><a href={`/profile/${person.public_slug}`}>View profile ↗</a></article>) :
             liveResults.map(review => <article key={review.id}><div><strong>{review.headline}</strong><span>{categoryLabel(review.category)} · {review.rating}/5 · {review.public_first_name} · {review.town}</span></div><p>{review.body}</p><a href={`/profile/${review.public_slug}`}>View profile ↗</a></article>)}
         </div>}
         <div className="filters">{categories.map(item => <button key={item} className={category === item ? "filter active" : "filter"} onClick={() => setCategory(item)}>{categoryLabel(item)}</button>)}</div>
