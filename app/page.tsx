@@ -27,8 +27,6 @@ export default function Home() {
   }, []);
 
   const [category, setCategory] = useState("All experiences");
-  const [query, setQuery] = useState("");
-  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [searchMode, setSearchMode] = useState<"profiles" | "reviews">("profiles");
   const [searchFirstName, setSearchFirstName] = useState("");
   const [searchArea, setSearchArea] = useState("");
@@ -207,7 +205,6 @@ export default function Home() {
           .eq("publication_status", "approved");
         if (searchFirstName.trim()) request = request.ilike("public_first_name", `%${searchFirstName.trim()}%`);
         if (townName) request = request.ilike("town", `%${townName}%`);
-        if (searchGender) request = request.eq("gender", searchGender);
         const { data, error } = await request.order("public_first_name").limit(500);
         if (error) throw error;
         let matches = data || [];
@@ -281,8 +278,7 @@ export default function Home() {
 
   const homepageItems = [...publishedReviews, ...examples.slice(publishedReviews.length).map((item) => ({ ...item, isExample: true }))];
   const visible = useMemo(() => homepageItems.filter((item) =>
-    (category === "All experiences" || item.category === category) &&
-    (item.title + " " + item.body + " " + item.category).toLowerCase().includes(query.toLowerCase())
+    (category === "All experiences" || item.category === category)
   ), [publishedReviews, category, query]);
 
   return (
@@ -364,9 +360,7 @@ export default function Home() {
 
       <section className="reviews-section" id="reviews">
         <div className="section-heading"><div><div className="eyebrow dark"><span className="eyebrow-line" /> THE COMMUNITY JOURNAL</div><h2>Experiences worth<br /><em>learning from.</em></h2></div><p>Every story is a perspective, not a verdict. Browse thoughtful accounts shared to help others navigate modern relationships.</p></div>
-        <div className="search-wrap"><span>⌕</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search experiences, topics, themes or towns..." aria-label="Search experiences" /></div>
-        <div className="advanced-search-toggle"><button className="text-btn" onClick={() => setAdvancedOpen(v => !v)}>{advancedOpen ? "− Hide" : "+ Open"} search</button></div>
-        {advancedOpen && <div className="advanced-search-panel search-mode-panel">
+        <div className="advanced-search-panel search-mode-panel">
           <div className="search-mode-switch" role="group" aria-label="Choose what to search">
             <button type="button" className={searchMode === "profiles" ? "search-mode-option active" : "search-mode-option"} onClick={() => { setSearchMode("profiles"); setHasSearched(false); setLiveResults([]); setSearchMessage(""); }}>Search profiles</button>
             <button type="button" className={searchMode === "reviews" ? "search-mode-option active" : "search-mode-option"} onClick={() => { setSearchMode("reviews"); setHasSearched(false); setLiveResults([]); setSearchMessage(""); }}>Search reviews</button>
@@ -377,7 +371,7 @@ export default function Home() {
           {searchMode === "reviews" && <label>Gender<select value={searchGender} onChange={e => setSearchGender(e.target.value)}><option value="">Any gender</option><option value="Woman">Woman</option><option value="Man">Man</option><option value="Non-binary">Non-binary</option><option value="Prefer not to say">Prefer not to say</option></select></label>}
           {searchMode === "reviews" && <label>Experience category<select value={searchReviewCategory} onChange={e => setSearchReviewCategory(e.target.value)}>{categories.map(item => <option key={item} value={item}>{categoryLabel(item)}</option>)}</select></label>}
           <button className="primary-btn" onClick={runAdvancedSearch} disabled={searching}>{searching ? "Searching…" : searchMode === "profiles" ? "Search profiles" : "Search reviews"} ↗</button>
-        </div>}
+        </div>
         {hasSearched && <div className="live-search-results"><h3>{searchMode === "profiles" ? "Profile results" : "Review results"} ({liveResults.length})</h3>{searchMessage && <p>{searchMessage}</p>}
           {searchMode === "profiles" ? liveResults.map(person => <article key={person.id}><div><strong>{person.public_first_name}</strong><span>{person.town}{person.gender ? ` · ${person.gender}` : ""}</span>{person.email_verified && <small className="claimed-pill">✓ Verified Account</small>}</div><a href={`/profile/${person.public_slug}`}>View profile ↗</a></article>) :
             liveResults.map(review => <article key={review.id}><div><strong>{review.headline}</strong><span>{categoryLabel(review.category)} · {review.rating}/5 · {review.public_first_name} · {review.town}</span></div><p>{review.body}</p><a href={`/profile/${review.public_slug}`}>View profile ↗</a></article>)}
