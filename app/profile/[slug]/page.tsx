@@ -60,6 +60,8 @@ export default function PublicProfilePage() {
   const [showUnverifiedInfo, setShowUnverifiedInfo] = useState(false);
   const [currentUser, setCurrentUser] = useState(false);
   const [socialPresence, setSocialPresence] = useState<Record<string, boolean>>({});
+  const [datingPresence, setDatingPresence] = useState<Record<string, boolean>>({});
+  const [datingLinks, setDatingLinks] = useState<Record<string, string>>({});
   const [reportReason, setReportReason] = useState("False or misleading information");
   const [reportDetails, setReportDetails] = useState("");
   const [reportMessage, setReportMessage] = useState("");
@@ -72,6 +74,7 @@ export default function PublicProfilePage() {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       let viewingOwnProfile = false;
+      if (active) setCurrentUser(!!user);
       if (user) {
         const { data: ownMemberProfile } = await supabase.from("member_profiles").select("public_slug").eq("id", user.id).maybeSingle();
         if (ownMemberProfile?.public_slug) {
@@ -92,6 +95,8 @@ export default function PublicProfilePage() {
       let memberData: Member | null = null;
       const linkedPerson = person as (typeof person & { social_links?: Record<string, string> | null }) | null;
       const { data: presence } = await supabase.rpc("get_profile_social_link_presence", { p_slug: slug }); if (active && presence) setSocialPresence(presence as Record<string, boolean>);
+      const { data: datingPresenceData } = await supabase.rpc("get_profile_dating_link_presence", { p_slug: slug }); if (active && datingPresenceData) setDatingPresence(datingPresenceData as Record<string, boolean>);
+      if (user) { const { data: links } = await supabase.rpc("get_member_public_dating_links", { p_slug: slug }); if (active && links) setDatingLinks(links as Record<string, string>); }
       if (linkedPerson && user) { const { data: protectedLinks } = await supabase.rpc("get_reviewed_person_social_links", { p_slug: slug }); if (protectedLinks) linkedPerson.social_links = protectedLinks; }
       if (!linkedPerson) {
         const { data: memberResult, error: memberError } = await supabase.rpc("get_member_public_profile", { p_slug: slug });
@@ -165,6 +170,7 @@ export default function PublicProfilePage() {
   const socialLinks: Record<string, string> = member?.social_links || profile?.social_links || {};
   const publicInterests = member?.interests || profile?.interests || [];
   const socialPlatforms = ["Instagram", "Facebook", "TikTok", "Snapchat", "X"];
+  const datingPlatforms = ["Tinder", "Bumble", "Hinge", "Grindr", "HER", "Feeld", "Other"];
 
   async function share() {
     try {
@@ -276,6 +282,20 @@ export default function PublicProfilePage() {
               })}
             </div>
           </article>
+          {Object.values(datingPresence).some(Boolean) && <article className="profile-detail-card profile-social-card profile-dating-card">
+            <div className="profile-detail-kicker">DATING &amp; CONNECTIONS</div>
+            <h2>Dating profiles</h2>
+            <p>Separate links to this member's dating-app profiles.</p>
+            <div className="profile-social-grid">
+              {datingPlatforms.filter(platform => datingPresence[platform]).map(platform => {
+                const url = datingLinks[platform];
+                return <div className="profile-social-tile" key={platform}>
+                  <span>{platform}</span>
+                  {currentUser && url ? <button type="button" className="text-btn" onClick={() => window.open(url, "_blank", "noopener,noreferrer")}>Visit ↗</button> : <button type="button" className="text-btn" onClick={() => setShowSocialGate(true)}>Sign in to view ↗</button>}
+                </div>;
+              })}
+            </div>
+          </article>}
         </section>
 
         <section className="profile-gallery-section">
