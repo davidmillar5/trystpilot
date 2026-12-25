@@ -96,7 +96,7 @@ export default function PublicProfilePage() {
       const linkedPerson = person as (typeof person & { social_links?: Record<string, string> | null }) | null;
       const { data: presence } = await supabase.rpc("get_profile_social_link_presence", { p_slug: slug }); if (active && presence) setSocialPresence(presence as Record<string, boolean>);
       const { data: datingPresenceData } = await supabase.rpc("get_profile_dating_link_presence", { p_slug: slug }); if (active && datingPresenceData) setDatingPresence(datingPresenceData as Record<string, boolean>);
-      if (user) { const { data: links } = linkedPerson ? await supabase.rpc("get_reviewed_person_dating_links", { p_slug: slug }) : await supabase.rpc("get_member_public_dating_links", { p_slug: slug }); if (active && links) setDatingLinks(links as Record<string, string>); }
+      if (user) { const { data: links } = await supabase.rpc("get_member_public_dating_links", { p_slug: slug }); if (active && links) setDatingLinks(links as Record<string, string>); }
       if (linkedPerson && user) { const { data: protectedLinks } = await supabase.rpc("get_reviewed_person_social_links", { p_slug: slug }); if (protectedLinks) linkedPerson.social_links = protectedLinks; }
       if (!linkedPerson) {
         const { data: memberResult, error: memberError } = await supabase.rpc("get_member_public_profile", { p_slug: slug });
