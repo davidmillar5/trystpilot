@@ -245,7 +245,7 @@ export default function Home() {
         if (!matches.length) setSearchMessage("No profiles matched those filters. Try another name or town.");
       } else {
         let request = supabase.from("reviewed_people")
-          .select("id,public_first_name,town,public_slug,reviews!inner(id,category,rating,headline,body,created_at)")
+          .select("id,public_first_name,town,public_slug,gender,latitude,longitude,reviews!inner(id,category,rating,headline,body,created_at)")
           .eq("publication_status", "approved")
           .eq("reviews.status", "approved");
         if (searchFirstName.trim()) request = request.ilike("public_first_name", `%${searchFirstName.trim()}%`);
@@ -254,14 +254,7 @@ export default function Home() {
         const { data, error } = await request.order("created_at", { foreignTable: "reviews", ascending: false }).limit(500);
         if (error) throw error;
         let people = data || [];
-        if (searchGender) {
-          // Gender is attached to the reviewed-person record, so apply it only here.
-          const { data: genderMatches, error: genderError } = await supabase.from("reviewed_people")
-            .select("public_slug").eq("publication_status", "approved").eq("gender", searchGender);
-          if (genderError) throw genderError;
-          const allowed = new Set((genderMatches || []).map((person: any) => person.public_slug));
-          people = people.filter((person: any) => allowed.has(person.public_slug));
-        }
+        if (searchGender) people = people.filter((person: any) => person.gender === searchGender);
         if (centre && searchRadius) {
           const radiusKm = Number(searchRadius) * 1.609344;
           people = people.filter((person: any) => {
