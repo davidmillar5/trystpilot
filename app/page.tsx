@@ -29,6 +29,7 @@ export default function Home() {
   const [category, setCategory] = useState("All experiences");
   const [query, setQuery] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [searchMode, setSearchMode] = useState<"profiles" | "reviews">("profiles");
   const [searchFirstName, setSearchFirstName] = useState("");
   const [searchArea, setSearchArea] = useState("");
   const [townSuggestions, setTownSuggestions] = useState<string[]>([]);
@@ -184,46 +185,51 @@ export default function Home() {
   }
 
   async function runAdvancedSearch() {
-    setSearching(true); setSearchMessage(""); setHasSearched(true);
+    setSearching(true); setSearchMessage(""); setHasSearched(true); setLiveResults([]);
     try {
+      const supabase = createClient();
+      const townInput = searchArea.trim();
+      // Autocomplete labels can include a county (e.g. "Three Bridges, West Sussex")
+      // while the stored town is just "Three Bridges". Match the town portion too.
+      const townName = townInput.split(",")[0].trim();
       let centre: { lat: number; lon: number } | null = null;
-      if (searchRadius && searchArea.trim()) {
-        const geoResponse = await fetch(`/api/geocode?q=${encodeURIComponent(searchArea.trim())}`);
+      if (searchRadius && townInput) {
+        const geoResponse = await fetch(`/api/geocode?q=${encodeURIComponent(townInput)}`);
         const geo = await geoResponse.json();
         if (!geoResponse.ok || !geo?.lat || !geo?.lon) throw new Error("We couldn't locate that town or postcode. Please check it and try again.");
         centre = { lat: Number(geo.lat), lon: Number(geo.lon) };
       }
-      const supabase = createClient();
-      let request = supabase.from("reviewed_people").select("id,public_first_name,town,public_slug,gender,latitude,longitude,reviews!inner(id,category,rating,headline,body,created_at)").eq("publication_status", "approved").eq("reviews.status", "approved");
-      if (searchFirstName.trim()) request = request.ilike("public_first_name", `%${searchFirstName.trim()}%`);
-      if (searchArea.trim() && !searchRadius) request = request.ilike("town", `%${searchArea.trim()}%`);
-      if (searchGender) request = request.eq("gender", searchGender);
-      if (category !== "All experiences") request = request.eq("reviews.category", category);
-      const { data, error } = await request.order("created_at", { foreignTable: "reviews", ascending: false }).limit(500);
-      if (error) throw error;
-      let matches = data || [];
-      if (centre && searchRadius) {
-        const radiusKm = Number(searchRadius) * 1.609344;
-        matches = matches.filter((person: any) => {
-          if (person.latitude == null || person.longitude == null) return false;
-          const rad = (n: number) => n * Math.PI / 180;
-          const dLat = rad(Number(person.latitude) - centre!.lat);
-          const dLon = rad(Number(person.longitude) - centre!.lon);
-          const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(centre!.lat)) * Math.cos(rad(Number(person.latitude))) * Math.sin(dLon / 2) ** 2;
-          return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) <= radiusKm;
-        });
-      }
-      // Include verified member accounts independently of review records, including
-      // members who have not received any reviews yet.
-      if (!searchGender) {
+
+      if (searchMode === "profiles") {
+        let request = supabase.from("reviewed_people")
+          .select("id,public_first_name,town,public_slug,gender,latitude,longitude")
+          .eq("publication_status", "approved");
+        if (searchFirstName.trim()) request = request.ilike("public_first_name", `%${searchFirstName.trim()}%`);
+        if (townName) request = request.ilike("town", `%${townName}%`);
+        if (searchGender) request = request.eq("gender", searchGender);
+        const { data, error } = await request.order("public_first_name").limit(500);
+        if (error) throw error;
+        let matches = data || [];
+        if (centre && searchRadius) {
+          const radiusKm = Number(searchRadius) * 1.609344;
+          matches = matches.filter((person: any) => {
+            if (person.latitude == null || person.longitude == null) return false;
+            const rad = (n: number) => n * Math.PI / 180;
+            const dLat = rad(Number(person.latitude) - centre!.lat);
+            const dLon = rad(Number(person.longitude) - centre!.lon);
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(centre!.lat)) * Math.cos(rad(Number(person.latitude))) * Math.sin(dLon / 2) ** 2;
+            return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) <= radiusKm;
+          });
+        }
+        // Registered profiles are searched independently of review records.
+        // The RPC only accepts a town string, so pass the town portion without its county.
         const { data: memberMatches, error: memberError } = await supabase.rpc("search_public_member_profiles", {
           p_name: searchFirstName.trim() || null,
-          p_town: searchArea.trim() || null
+          p_town: townName || null
         });
         if (memberError) throw memberError;
         const existingSlugs = new Set(matches.map((person: any) => person.public_slug));
         const memberOnly = (memberMatches || [])
-          .filter((member: any) => !centre || member.town.toLowerCase().includes(searchArea.trim().toLowerCase()))
           .filter((member: any) => !existingSlugs.has(member.public_slug))
           .map((member: any) => ({
             id: "member-" + member.public_slug,
@@ -235,9 +241,44 @@ export default function Home() {
             reviews: []
           }));
         matches = [...matches, ...memberOnly];
+        setLiveResults(matches);
+        if (!matches.length) setSearchMessage("No profiles matched those filters. Try another name or town.");
+      } else {
+        let request = supabase.from("reviewed_people")
+          .select("id,public_first_name,town,public_slug,reviews!inner(id,category,rating,headline,body,created_at)")
+          .eq("publication_status", "approved")
+          .eq("reviews.status", "approved");
+        if (searchFirstName.trim()) request = request.ilike("public_first_name", `%${searchFirstName.trim()}%`);
+        if (townName) request = request.ilike("town", `%${townName}%`);
+        if (category !== "All experiences") request = request.eq("reviews.category", category);
+        const { data, error } = await request.order("created_at", { foreignTable: "reviews", ascending: false }).limit(500);
+        if (error) throw error;
+        let people = data || [];
+        if (searchGender) {
+          // Gender is attached to the reviewed-person record, so apply it only here.
+          const { data: genderMatches, error: genderError } = await supabase.from("reviewed_people")
+            .select("public_slug").eq("publication_status", "approved").eq("gender", searchGender);
+          if (genderError) throw genderError;
+          const allowed = new Set((genderMatches || []).map((person: any) => person.public_slug));
+          people = people.filter((person: any) => allowed.has(person.public_slug));
+        }
+        if (centre && searchRadius) {
+          const radiusKm = Number(searchRadius) * 1.609344;
+          people = people.filter((person: any) => {
+            if (person.latitude == null || person.longitude == null) return false;
+            const rad = (n: number) => n * Math.PI / 180;
+            const dLat = rad(Number(person.latitude) - centre!.lat);
+            const dLon = rad(Number(person.longitude) - centre!.lon);
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(centre!.lat)) * Math.cos(rad(Number(person.latitude))) * Math.sin(dLon / 2) ** 2;
+            return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) <= radiusKm;
+          });
+        }
+        const reviews = people.flatMap((person: any) => (person.reviews || []).map((review: any) => ({
+          ...review, public_slug: person.public_slug, public_first_name: person.public_first_name, town: person.town
+        })));
+        setLiveResults(reviews);
+        if (!reviews.length) setSearchMessage("No published reviews matched those filters. Try another name, town or category.");
       }
-      setLiveResults(matches);
-      if (!matches.length) setSearchMessage("No approved profiles or verified member accounts matched those filters. Try another name or town.");
     } catch (error) {
       setSearchMessage(error instanceof Error ? error.message : "Search is temporarily unavailable.");
       setLiveResults([]);
@@ -330,15 +371,23 @@ export default function Home() {
       <section className="reviews-section" id="reviews">
         <div className="section-heading"><div><div className="eyebrow dark"><span className="eyebrow-line" /> THE COMMUNITY JOURNAL</div><h2>Experiences worth<br /><em>learning from.</em></h2></div><p>Every story is a perspective, not a verdict. Browse thoughtful accounts shared to help others navigate modern relationships.</p></div>
         <div className="search-wrap"><span>⌕</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search experiences, topics, themes or towns..." aria-label="Search experiences" /></div>
-        <div className="advanced-search-toggle"><button className="text-btn" onClick={() => setAdvancedOpen(v => !v)}>{advancedOpen ? "− Hide" : "+ Advanced"} search options</button></div>
-        {advancedOpen && <div className="advanced-search-panel">
-          <label>First name<input value={searchFirstName} onChange={e => setSearchFirstName(e.target.value)} placeholder="Search by first name" maxLength={40} /></label>
-          <label className="homepage-town-field">Search profiles and reviews by town or postcode<input value={searchArea} onChange={e => { setSearchArea(e.target.value); setTownSuggestionsOpen(true); }} onFocus={() => { if (townSuggestions.length) setTownSuggestionsOpen(true); }} onBlur={() => window.setTimeout(() => setTownSuggestionsOpen(false), 150)} placeholder="e.g. London or SW1A 1AA" maxLength={80} autoComplete="off" aria-autocomplete="list" aria-expanded={townSuggestionsOpen && townSuggestions.length > 0} />{townSuggestionsOpen && townSuggestions.length > 0 && <div className="town-suggestions homepage-town-suggestions" role="listbox" aria-label="Town suggestions">{townSuggestions.map((town) => <button type="button" className="town-suggestion" role="option" aria-selected={searchArea === town} key={town} onMouseDown={(event) => event.preventDefault()} onClick={() => { setSearchArea(town); setTownSuggestionsOpen(false); setTownSuggestions([]); }}>{town}</button>)}</div>}</label>
-          <label>Within radius<select value={searchRadius} onChange={e => setSearchRadius(e.target.value)}><option value="">No radius (exact area)</option>{Array.from({length:20},(_,i)=>(i+1)*5).map(miles=><option key={miles} value={String(miles)}>{miles} miles</option>)}</select></label>
-          <label>Gender<select value={searchGender} onChange={e => setSearchGender(e.target.value)}><option value="">Any gender</option><option value="Woman">Woman</option><option value="Man">Man</option><option value="Non-binary">Non-binary</option><option value="Prefer not to say">Prefer not to say</option></select></label>
-          <button className="primary-btn" onClick={runAdvancedSearch} disabled={searching}>{searching ? "Searching…" : "Search profiles"} ↗</button>
+        <div className="advanced-search-toggle"><button className="text-btn" onClick={() => setAdvancedOpen(v => !v)}>{advancedOpen ? "− Hide" : "+ Open"} search</button></div>
+        {advancedOpen && <div className="advanced-search-panel search-mode-panel">
+          <div className="search-mode-switch" role="group" aria-label="Choose what to search">
+            <button type="button" className={searchMode === "profiles" ? "search-mode-option active" : "search-mode-option"} onClick={() => { setSearchMode("profiles"); setHasSearched(false); setLiveResults([]); setSearchMessage(""); }}>Search profiles</button>
+            <button type="button" className={searchMode === "reviews" ? "search-mode-option active" : "search-mode-option"} onClick={() => { setSearchMode("reviews"); setHasSearched(false); setLiveResults([]); setSearchMessage(""); }}>Search reviews</button>
+          </div>
+          <label>{searchMode === "profiles" ? "First name" : "Person's first name"}<input value={searchFirstName} onChange={e => setSearchFirstName(e.target.value)} placeholder="Enter a first name" maxLength={40} /></label>
+          <label className="homepage-town-field">Town or postcode<input value={searchArea} onChange={e => { setSearchArea(e.target.value); setTownSuggestionsOpen(true); }} onFocus={() => { if (townSuggestions.length) setTownSuggestionsOpen(true); }} onBlur={() => window.setTimeout(() => setTownSuggestionsOpen(false), 150)} placeholder="e.g. Three Bridges or SW1A 1AA" maxLength={80} autoComplete="off" aria-autocomplete="list" aria-expanded={townSuggestionsOpen && townSuggestions.length > 0} />{townSuggestionsOpen && townSuggestions.length > 0 && <div className="town-suggestions homepage-town-suggestions" role="listbox" aria-label="Town suggestions">{townSuggestions.map((town) => <button type="button" className="town-suggestion" role="option" aria-selected={searchArea === town} key={town} onMouseDown={(event) => event.preventDefault()} onClick={() => { setSearchArea(town); setTownSuggestionsOpen(false); setTownSuggestions([]); }}>{town}</button>)}</div>}</label>
+          <label>Within radius<select value={searchRadius} onChange={e => setSearchRadius(e.target.value)}><option value="">No radius (town match)</option>{Array.from({length:20},(_,i)=>(i+1)*5).map(miles=><option key={miles} value={String(miles)}>{miles} miles</option>)}</select></label>
+          {searchMode === "reviews" && <label>Gender<select value={searchGender} onChange={e => setSearchGender(e.target.value)}><option value="">Any gender</option><option value="Woman">Woman</option><option value="Man">Man</option><option value="Non-binary">Non-binary</option><option value="Prefer not to say">Prefer not to say</option></select></label>}
+          {searchMode === "reviews" && <label>Experience category<select value={category} onChange={e => setCategory(e.target.value)}>{categories.map(item => <option key={item} value={item}>{categoryLabel(item)}</option>)}</select></label>}
+          <button className="primary-btn" onClick={runAdvancedSearch} disabled={searching}>{searching ? "Searching…" : searchMode === "profiles" ? "Search profiles" : "Search reviews"} ↗</button>
         </div>}
-        {hasSearched && <div className="live-search-results"><h3>Search results</h3>{searchMessage && <p>{searchMessage}</p>}{liveResults.map(person => <article key={person.id}><div><strong>{person.public_first_name}</strong><span>{person.town}{person.gender ? ` · ${person.gender}` : ""}</span>{person.email_verified && <small className="claimed-pill">✓ Verified Account</small>}</div>{person.reviews?.map((review:any) => <div key={review.id}><p><b>{categoryLabel(review.category)} · {review.rating}/5</b> — {review.headline}<br />{review.body}</p><a className="review-report-link" href={`/profile/${person.public_slug}?report=${review.id}`}>Report this review ↗</a></div>)}<a href={`/profile/${person.public_slug}`}>View profile ↗</a></article>)}</div>}
+        {hasSearched && <div className="live-search-results"><h3>{searchMode === "profiles" ? "Profile results" : "Review results"} ({liveResults.length})</h3>{searchMessage && <p>{searchMessage}</p>}
+          {searchMode === "profiles" ? liveResults.map(person => <article key={person.id}><div><strong>{person.public_first_name}</strong><span>{person.town}{person.gender ? ` · ${person.gender}` : ""}</span>{person.email_verified && <small className="claimed-pill">✓ Verified Account</small>}</div><a href={`/profile/${person.public_slug}`}>View profile ↗</a></article>) :
+            liveResults.map(review => <article key={review.id}><div><strong>{review.headline}</strong><span>{categoryLabel(review.category)} · {review.rating}/5 · {review.public_first_name} · {review.town}</span></div><p>{review.body}</p><a href={`/profile/${review.public_slug}`}>View profile ↗</a></article>)}
+        </div>}
         <div className="filters">{categories.map(item => <button key={item} className={category === item ? "filter active" : "filter"} onClick={() => setCategory(item)}>{categoryLabel(item)}</button>)}</div>
         <div className="review-grid">{visible.map((item: any) => <article className="review-card" key={item.id || item.title}><div className="card-top"><span className="card-category">{categoryLabel(item.category)}</span><span className="card-date">{item.date}</span></div>{!item.isExample && <div className="review-attribution"><div className="reviewer-byline">Reviewed by {item.reviewerProfileSlug ? <a href={`/profile/${encodeURIComponent(item.reviewerProfileSlug)}`}>{item.reviewerDisplayName || "Trystpilot member"}</a> : <span>{item.reviewerDisplayName || "Trystpilot member"}</span>}</div><div className="review-subject">Review of <a href={`/profile/${encodeURIComponent(item.publicSlug)}`}>{item.reviewedPersonFirstName || "Trystpilot member"}</a>{(item.reviewedPersonAge || item.reviewedPersonTown) && <span className="review-person-meta">{[item.reviewedPersonAge ? `Age ${item.reviewedPersonAge}` : "", item.reviewedPersonTown].filter(Boolean).join(" · ")}{ " · reviewer-provided"}</span>}</div></div>}<div className="rating"><strong>{item.rating}</strong><StarRating score={Number(item.rating)} /><span className={`rating-flag ${ratingFlagTone(item.rating)}`} role="img" aria-label={ratingFlagLabel(item.rating)} title={ratingFlagLabel(item.rating)}>⚑︎</span></div><h3>{item.title}</h3><p>{item.body}</p><div className="card-bottom"><span className="topic-tag">{item.tag}</span>{item.isExample ? <span className="read-more">Example story</span> : <a className="read-more" href={`/profile/${item.publicSlug}`}>View profile ↗</a>}</div></article>)}</div>
         {visible.length === 0 && <p className="empty">No experiences match that search. Try another term or category.</p>}
