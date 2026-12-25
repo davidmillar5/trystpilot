@@ -309,7 +309,7 @@ export default function PublicProfilePage() {
           <p>Approved feedback written by this member. These contributions do not count towards their own average rating.</p>
           {contributions.length ? contributions.map(item => (
             <article className="profile-review-item" key={item.id}>
-              <div className="review-item-top"><span>{item.category}</span><span>{item.rating}/5 · {new Date(item.created_at).toLocaleDateString("en-GB")}</span></div>
+              <div className="review-item-top"><span>{item.category === "Casual & Hookups" ? "Casual Connections" : item.category}</span><span>{item.rating}/5 <StarRating score={item.rating} /> <span className={`rating-flag ${flagTone(item.rating)}`} role="img" aria-label={flagLabel(item.rating)} title={flagLabel(item.rating)}>⚑︎</span> · {new Date(item.created_at).toLocaleDateString("en-GB")}</span></div>
               <h3>{item.headline}</h3><p>{item.body}</p>
               {item.reviewed_person_slug && <small className="review-subject">Feedback about <Link href={"/profile/"+item.reviewed_person_slug} aria-label={`View ${item.reviewed_person_first_name || "this person"}’s Trystpilot profile`}>{item.reviewed_person_first_name || "this person"}{item.reviewed_person_town ? ` · ${item.reviewed_person_town}` : ""} ↗</Link></small>}
             </article>
