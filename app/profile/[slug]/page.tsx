@@ -28,6 +28,9 @@ type Review = {
   created_at: string;
   reviewer_display_name: string | null;
   reviewer_profile_slug: string | null;
+  reviewed_person_age: number | null;
+  reviewed_person_town: string | null;
+  author_id: string;
 };
 type GalleryPhoto = { id: string; storage_path: string; created_at: string; source_bucket: string };
 
@@ -112,7 +115,7 @@ export default function PublicProfilePage() {
         if (found) memberData = found as Member;
       }
       const publishedRequest = linkedPerson
-        ? supabase.from("reviews").select("id,category,rating,headline,body,created_at,reviewer_display_name,reviewer_profile_slug").eq("person_id", linkedPerson.id).eq("status", "approved").order("created_at", { ascending: false })
+        ? supabase.from("reviews").select("id,category,rating,headline,body,created_at,reviewer_display_name,reviewer_profile_slug,reviewed_person_age,reviewed_person_town,author_id").eq("person_id", linkedPerson.id).eq("status", "approved").order("created_at", { ascending: false })
         : Promise.resolve({ data: [], error: null });
       const authoredRequest = memberData
         ? linkedPerson
@@ -295,7 +298,7 @@ export default function PublicProfilePage() {
           <h2>Reviews received</h2>
           {reviews.length ? reviews.map(review => (
             <article className="profile-review-item" id={`review-${review.id}`} key={review.id}>
-              <div className="review-subject">Review about <strong>{profile?.public_first_name || publicName}</strong></div>
+              <div className="review-subject">Review about <strong>{profile?.public_first_name || publicName}</strong>{profile?.claim_status !== "claimed" && (review.reviewed_person_age || review.reviewed_person_town) && <span className="review-person-meta">{[review.reviewed_person_age ? `Age ${review.reviewed_person_age}` : "", review.reviewed_person_town].filter(Boolean).join(" · ")} · reviewer-provided, unverified</span>}</div>
               <div className="review-item-top"><span>{review.category === "Casual & Hookups" ? "Casual Connections" : review.category}</span><span>{review.rating}/5 <StarRating score={review.rating} /> <span className={`rating-flag ${flagTone(review.rating)}`} role="img" aria-label={flagLabel(review.rating)} title={flagLabel(review.rating)}>⚑︎</span> · {new Date(review.created_at).toLocaleDateString("en-GB")}</span></div>
               <h3>{review.headline}</h3>
               <p>{review.body}</p>
