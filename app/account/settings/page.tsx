@@ -17,6 +17,7 @@ export default function AccountPage() {
   const [bio, setBio] = useState("");
   const [interests, setInterests] = useState("");
   const [social, setSocial] = useState({ Instagram: "", Facebook: "", TikTok: "", Snapchat: "", X: "" });
+  const [dating, setDating] = useState({ Tinder: "", Bumble: "", Hinge: "", Grindr: "", HER: "", Feeld: "", Other: "" });
   const [avatarPath, setAvatarPath] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
@@ -33,7 +34,7 @@ export default function AccountPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.replace("/account/login?next=/account"); return; }
       const { data: member } = await supabase.from("member_profiles")
-        .select("display_name,public_slug,biography,interests,social_links,avatar_path,hide_age,town").eq("id", user.id).maybeSingle();
+        .select("display_name,public_slug,biography,interests,social_links,dating_links,avatar_path,hide_age,town").eq("id", user.id).maybeSingle();
       const { data: contact } = await supabase.from("member_profile_private")
         .select("mobile_number,date_of_birth").eq("user_id", user.id).maybeSingle();
       const { data: canonicalSlug } = member?.public_slug
@@ -52,6 +53,8 @@ export default function AccountPage() {
         Instagram: links.Instagram || "", Facebook: links.Facebook || "", TikTok: links.TikTok || "",
         Snapchat: links.Snapchat || "", X: links.X || ""
       });
+      const datingLinks = member?.dating_links || {};
+      setDating({ Tinder: datingLinks.Tinder || "", Bumble: datingLinks.Bumble || "", Hinge: datingLinks.Hinge || "", Grindr: datingLinks.Grindr || "", HER: datingLinks.HER || "", Feeld: datingLinks.Feeld || "", Other: datingLinks.Other || "" });
       setAvatarPath(member?.avatar_path || null);
       setGalleryCount(count || 0);
       setMobile(contact?.mobile_number || user.user_metadata?.mobile_number || "");
@@ -94,9 +97,18 @@ export default function AccountPage() {
         }
       }
       const parsedInterests = interests.split(",").map(value => value.trim()).filter(Boolean);
+      const datingLinkValues: Record<string, string> = {};
+      for (const [key, value] of Object.entries(dating)) {
+        const clean = value.trim();
+        if (clean) {
+          if (!clean.startsWith("https://")) throw new Error(key + " dating profile link must start with https://");
+          datingLinkValues[key] = clean;
+        }
+      }
       const { error: detailsError } = await supabase.rpc("save_member_profile_details", {
         p_interests: parsedInterests,
-        p_social_links: links
+        p_social_links: links,
+        p_dating_links: datingLinkValues
       });
       if (detailsError) throw detailsError;
       const { error: privacyError } = await supabase.rpc("save_member_profile_privacy", {
@@ -158,6 +170,8 @@ export default function AccountPage() {
         <label>Interests and hobbies (optional)<input value={interests} onChange={e=>setInterests(e.target.value)} placeholder="e.g. travel, cooking, live music" /></label>
         <div className="profile-onboarding-subhead"><h2>Social links</h2><p>All optional. Only add links you’re happy to share publicly.</p></div>
         {(["Instagram","Facebook","TikTok","Snapchat","X"] as const).map(platform => <label key={platform}>{platform} (optional)<input type="url" value={social[platform]} onChange={e=>setSocial(current=>({...current,[platform]:e.target.value}))} placeholder="https://…" /></label>)}
+        <div className="profile-onboarding-subhead"><h2>Dating profiles</h2><p>Separate from your social links. Add direct links to dating-app profiles if you want to share them. All optional.</p></div>
+        {(["Tinder","Bumble","Hinge","Grindr","HER","Feeld","Other"] as const).map(platform => <label key={platform}>{platform} profile link (optional)<input type="url" value={dating[platform]} onChange={e=>setDating(current=>({...current,[platform]:e.target.value}))} placeholder="https://…" /></label>)}
         <div className="profile-onboarding-subhead"><h2>Profile picture</h2><p>Optional. JPG, PNG or WebP, up to 5MB.</p></div>
         {avatarPath && <p className="portal-note">You already have a profile picture. Choose a new one to replace it.</p>}
         <label>Upload profile picture (optional)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setAvatarFile(e.target.files?.[0] || null)} /></label>
