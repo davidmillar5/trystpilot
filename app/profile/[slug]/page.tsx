@@ -15,9 +15,10 @@ type Profile = {
   interests: string[] | null;
   avatar_path: string | null;
   social_links: Record<string, string> | null;
+  dating_links: Record<string, string> | null;
   claim_status: string;
 };
-type Member = { display_name: string; biography: string; avatar_path: string | null; contribution_count: number; contributor_badge: string | null; interests: string[] | null; social_links: Record<string, string> | null; age: number | null; hide_age: boolean; town: string; email_verified: boolean };
+type Member = { display_name: string; biography: string; avatar_path: string | null; contribution_count: number; contributor_badge: string | null; interests: string[] | null; social_links: Record<string, string> | null; dating_links: Record<string, string> | null; age: number | null; hide_age: boolean; town: string; email_verified: boolean };
 type Contribution = { id: string; category: string; rating: number; headline: string; body: string; created_at: string; reviewed_person_first_name: string | null; reviewed_person_town: string | null; reviewed_person_slug: string | null };
 type Review = {
   id: string;
