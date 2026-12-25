@@ -89,7 +89,7 @@ export default function PublicProfilePage() {
         return;
       }
       let memberData: Member | null = null;
-      const linkedPerson = person;
+      const linkedPerson = person as (typeof person & { social_links?: Record<string, string> | null }) | null;
       const { data: presence } = await supabase.rpc("get_profile_social_link_presence", { p_slug: slug }); if (active && presence) setSocialPresence(presence as Record<string, boolean>);
       if (linkedPerson && user) { const { data: protectedLinks } = await supabase.rpc("get_reviewed_person_social_links", { p_slug: slug }); if (protectedLinks) linkedPerson.social_links = protectedLinks; }
       if (!linkedPerson) {
