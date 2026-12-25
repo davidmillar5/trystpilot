@@ -183,10 +183,10 @@ export default function PublicProfilePage() {
     try {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setReportMessage("Please sign in to report a review. You can create a free account if you do not already have one."); return; }
+      if (!user) { setReportMessage("Please sign in to report feedback. You can create a free account if you do not already have one."); return; }
       const { error: reportError } = await supabase.from("reports").insert({ reporter_id: user.id, review_id: reportingReviewId, person_id: profile.id, reason: reportReason, details: reportDetails.trim() || null });
       if (reportError) throw reportError;
-      setReportMessage("Thank you. Your report has been sent to the moderation team. The review will remain visible unless a moderator decides action is needed.");
+      setReportMessage("Thank you. Your report has been sent to the moderation team. The feedback will remain visible unless a moderator decides action is needed.");
       setReportDetails("");
     } catch (err) { setReportMessage(err instanceof Error ? err.message : "We couldn’t submit your report. Please try again."); }
     finally { setReportBusy(false); }
@@ -199,9 +199,9 @@ export default function PublicProfilePage() {
     try {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setMessage("You need a member account to leave a review. Please create an account or sign in; your review draft is still here."); return; }
+      if (!user) { setMessage("You need a member account to leave feedback. Please create an account or sign in; your feedback draft is still here."); return; }
       const { data: member } = await supabase.from("member_profiles").select("profile_completed_at").eq("id", user.id).maybeSingle();
-      if (!member?.profile_completed_at) { setMessage("Please complete your member profile before leaving a review. Your review draft is still here."); return; }
+      if (!member?.profile_completed_at) { setMessage("Please complete your member profile before leaving feedback. Your review draft is still here."); return; }
       const reviewArgs = {
         p_category: category,
         p_rating: Number(rating),
@@ -212,10 +212,10 @@ export default function PublicProfilePage() {
         ? await supabase.rpc("submit_review_for_profile", { p_person_id: profile.id, ...reviewArgs })
         : await supabase.rpc("submit_review_for_member_slug", { p_member_slug: slug, ...reviewArgs });
       if (submitError) throw submitError;
-      setMessage("Thank you. Your review has been submitted privately for moderation and will only appear if approved.");
+      setMessage("Thank you. Your feedback has been submitted privately for moderation and will only appear if approved.");
       setHeadline(""); setBody("");
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "We couldn't submit your review. Please try again.");
+      setMessage(err instanceof Error ? err.message : "We couldn't submit your feedback. Please try again.");
     } finally { setBusy(false); }
   }
 
@@ -236,18 +236,18 @@ export default function PublicProfilePage() {
           <div className="profile-feature-top">
             <button type="button" className={"profile-avatar" + (photoUrl ? " profile-avatar-clickable" : "")} onClick={() => photoUrl && setShowAvatarLightbox(true)} aria-label={photoUrl ? "Enlarge profile picture" : "Profile initial"}>{photoUrl ? <img src={photoUrl} alt={publicName + "'s profile"} /> : publicName.slice(0, 1)}</button>
             <div className="profile-feature-name"><h1>{publicName}{member ? (member.age !== null ? ", " + member.age : "") : (profile?.display_age ? ", " + profile.display_age : "")}</h1><span>{member?.town || profile?.town || "Trystpilot member"}</span></div>
-            {profile?.claim_status === "claimed" ? <span className="profile-verification-badge profile-verification-badge--verified" title="This profile has been claimed by its owner">✓ Verified profile</span> : profile ? <div className="profile-verification-wrap"><span className="profile-verification-badge profile-verification-badge--unverified">Unverified</span><button type="button" className="profile-verification-info" aria-label="Why is this profile unverified?" aria-expanded={showUnverifiedInfo} onClick={() => setShowUnverifiedInfo(value => !value)}>i</button>{showUnverifiedInfo && <div className="profile-verification-popover" role="status">This profile was automatically generated from information supplied in a community review. The person has not yet claimed it or confirmed that it belongs to them. Information in reviews and any phone-number matches are not independently verified.</div>}</div> : null}
+            {profile?.claim_status === "claimed" ? <span className="profile-verification-badge profile-verification-badge--verified" title="This profile has been claimed by its owner">✓ Verified profile</span> : profile ? <div className="profile-verification-wrap"><span className="profile-verification-badge profile-verification-badge--unverified">Unverified</span><button type="button" className="profile-verification-info" aria-label="Why is this profile unverified?" aria-expanded={showUnverifiedInfo} onClick={() => setShowUnverifiedInfo(value => !value)}>i</button>{showUnverifiedInfo && <div className="profile-verification-popover" role="status">This profile was automatically generated from information supplied in a community feedback. The person has not yet claimed it or confirmed that it belongs to them. Information in feedback and any phone-number matches are not independently verified.</div>}</div> : null}
             {member?.email_verified && <span className="claimed-pill" title="Email address confirmed; identity has not been independently verified">✓ Verified Account</span>}{member?.contributor_badge && <span className="claimed-pill">✦ {member.contributor_badge}</span>}
             {isOwnProfile && <Link href="/account/profile" className="profile-edit-shortcut">✎ Edit profile</Link>}
           </div>
-          {member && <p className="portal-note">{member.contribution_count} approved reviews given{member.contributor_badge ? " · " + member.contributor_badge : " · New contributor"}</p>}
+          {member && <p className="portal-note">{member.contribution_count} approved feedback entries shared{member.contributor_badge ? " · " + member.contributor_badge : " · New contributor"}</p>}
           <div className="profile-page-stats">
             <div><strong>{average}{average !== "—" ? "/5 " : ""}{averageValue !== null && <><StarRating score={averageValue} /><span className={`rating-flag ${flagTone(averageValue)}`} role="img" aria-label={flagLabel(averageValue)} title={flagLabel(averageValue)}>⚑︎</span></>}</strong><span>Average rating</span></div>
-            <div><strong>{reviews.length}</strong><span>Approved reviews</span></div>
+            <div><strong>{reviews.length}</strong><span>Approved feedback</span></div>
             <div><strong>{new Set(reviews.map(item => item.category)).size}</strong><span>Categories</span></div>
           </div>
           <div className="profile-page-actions">
-            {(profile || member) && !isOwnProfile && <button className="primary-btn" onClick={() => { setShowReview(true); setMessage(""); }}>Write a review ↗</button>}
+            {(profile || member) && !isOwnProfile && <button className="primary-btn" onClick={() => { setShowReview(true); setMessage(""); }}>Share feedback ↗</button>}
             <button className="text-btn" onClick={share}>Share profile ↗</button>
             <button className="text-btn" onClick={async () => { try { await navigator.clipboard.writeText(shareUrl); setCopied(true); window.setTimeout(() => setCopied(false), 2500); } catch { setCopied(false); } }}>{copied ? "Profile link copied ✓" : "Copy profile link"}</button>
           </div>
@@ -295,30 +295,30 @@ export default function PublicProfilePage() {
         </section>
 
         <section className="profile-review-list">
-          <h2>Reviews received</h2>
+          <h2>Feedback received</h2>
           {reviews.length ? reviews.map(review => (
             <article className="profile-review-item" id={`review-${review.id}`} key={review.id}>
-              <div className="review-subject">Review about <strong>{profile?.public_first_name || publicName}</strong>{profile?.claim_status !== "claimed" && (review.reviewed_person_age || review.reviewed_person_town) && <span className="review-person-meta">{[review.reviewed_person_age ? `Age ${review.reviewed_person_age}` : "", review.reviewed_person_town].filter(Boolean).join(" · ")} · reviewer-provided, unverified</span>}</div>
+              <div className="review-subject">Feedback about <strong>{profile?.public_first_name || publicName}</strong>{profile?.claim_status !== "claimed" && (review.reviewed_person_age || review.reviewed_person_town) && <span className="review-person-meta">{[review.reviewed_person_age ? `Age ${review.reviewed_person_age}` : "", review.reviewed_person_town].filter(Boolean).join(" · ")} · reviewer-provided, unverified</span>}</div>
               <div className="review-item-top"><span>{review.category === "Casual & Hookups" ? "Casual Connections" : review.category}</span><span>{review.rating}/5 <StarRating score={review.rating} /> <span className={`rating-flag ${flagTone(review.rating)}`} role="img" aria-label={flagLabel(review.rating)} title={flagLabel(review.rating)}>⚑︎</span> · {new Date(review.created_at).toLocaleDateString("en-GB")}</span></div>
               <h3>{review.headline}</h3>
               <p>{review.body}</p>
-              <div className="reviewer-byline">Reviewed by {review.reviewer_profile_slug ? <Link href={"/profile/"+review.reviewer_profile_slug}>{review.reviewer_display_name || "Trystpilot member"}</Link> : <span>{review.reviewer_display_name || "Trystpilot member"}</span>}</div>
-              <button type="button" className="text-btn review-report-link" onClick={() => { setReportingReviewId(review.id); setReportReason("False or misleading information"); setReportDetails(""); setReportMessage(""); }}>Report review</button>
+              <div className="reviewer-byline">Shared by {review.reviewer_profile_slug ? <Link href={"/profile/"+review.reviewer_profile_slug}>{review.reviewer_display_name || "Trystpilot member"}</Link> : <span>{review.reviewer_display_name || "Trystpilot member"}</span>}</div>
+              <button type="button" className="text-btn review-report-link" onClick={() => { setReportingReviewId(review.id); setReportReason("False or misleading information"); setReportDetails(""); setReportMessage(""); }}>Report feedback</button>
             </article>
-          )) : <p>No approved reviews are published on this profile yet.</p>}
+          )) : <p>No approved feedback is published on this profile yet.</p>}
         </section>
         {member && <section className="profile-review-list">
-          <h2>Reviews given</h2>
-          <p>Approved reviews written by this member. These contributions do not count towards their own average rating.</p>
+          <h2>Feedback shared</h2>
+          <p>Approved feedback written by this member. These contributions do not count towards their own average rating.</p>
           {contributions.length ? contributions.map(item => (
             <article className="profile-review-item" key={item.id}>
               <div className="review-item-top"><span>{item.category}</span><span>{item.rating}/5 · {new Date(item.created_at).toLocaleDateString("en-GB")}</span></div>
               <h3>{item.headline}</h3><p>{item.body}</p>
-              {item.reviewed_person_slug && <small>Review about <Link href={"/profile/"+item.reviewed_person_slug}>{item.reviewed_person_first_name} · {item.reviewed_person_town}</Link></small>}
+              {item.reviewed_person_slug && <small>Feedback about <Link href={"/profile/"+item.reviewed_person_slug}>{item.reviewed_person_first_name} · {item.reviewed_person_town}</Link></small>}
             </article>
           )) : <p>No approved contributions yet.</p>}
         </section>}
-        <p className="sample-note">Reviews reflect individual experiences and are published only after moderation. Email addresses, phone numbers and dates of birth are not displayed.</p>
+        <p className="sample-note">Feedback reflects individual experiences and are published only after moderation. Email addresses, phone numbers and dates of birth are not displayed.</p>
       </div>
       {showSocialGate && <div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setShowSocialGate(false);}}>
         <section className="modal" role="dialog" aria-modal="true" aria-labelledby="social-gate-title">
@@ -335,10 +335,10 @@ export default function PublicProfilePage() {
       {reportingReviewId && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setReportingReviewId(null); }}>
         <section className="modal" role="dialog" aria-modal="true" aria-labelledby="report-review-title">
           <button className="modal-close" onClick={() => setReportingReviewId(null)} aria-label="Close">×</button>
-          <div className="eyebrow dark">COMMUNITY SAFETY</div><h2 id="report-review-title">Report this<br/><em>review.</em></h2>
-          <p>Tell our moderation team what concerns you. Reporting does not automatically remove a review; it will be assessed against our policies.</p>
+          <div className="eyebrow dark">COMMUNITY SAFETY</div><h2 id="report-review-title">Report this<br/><em>feedback.</em></h2>
+          <p>Tell our moderation team what concerns you. Reporting does not automatically remove feedback; it will be assessed against our policies.</p>
           <form onSubmit={submitReport}>
-            <label>Reason for reporting<select value={reportReason} onChange={e => setReportReason(e.target.value)}><option>False or misleading information</option><option>Harassment, bullying or threats</option><option>Personal or identifying information</option><option>Fake or malicious review</option><option>Intimate or highly sensitive information</option><option>Potentially unlawful or defamatory content</option><option>Other community standards concern</option></select></label>
+            <label>Reason for reporting<select value={reportReason} onChange={e => setReportReason(e.target.value)}><option>False or misleading information</option><option>Harassment, bullying or threats</option><option>Personal or identifying information</option><option>Fake or malicious feedback</option><option>Intimate or highly sensitive information</option><option>Potentially unlawful or defamatory content</option><option>Other community standards concern</option></select></label>
             <label>Additional details (optional)<textarea rows={4} value={reportDetails} onChange={e => setReportDetails(e.target.value)} maxLength={2000} placeholder="Explain what concerns you. Please keep it factual and avoid including unnecessary personal information." /></label>
             {reportMessage && <p className="portal-note" role="status">{reportMessage} {reportMessage.startsWith("Please sign in") && <><Link href="/account/login">Sign in</Link> · <Link href="/account/register">Create an account</Link></>}</p>}
             <button className="primary-btn full" type="submit" disabled={reportBusy}>{reportBusy ? "Sending report…" : "Submit report"} ↗</button>
@@ -357,7 +357,7 @@ export default function PublicProfilePage() {
             <label>Your experience<textarea rows={5} value={body} onChange={e => setBody(e.target.value)} minLength={20} maxLength={3000} required placeholder="Describe only what you personally experienced. Avoid identifying details." /></label>
             <label className="consent"><input type="checkbox" required /> This is my first-hand experience and contains no identifying personal information.</label>
             {message && <p className="portal-note" role="status">{message} <a href="/account/register" target="_blank" rel="noreferrer">Create account</a> · <a href="/account/login" target="_blank" rel="noreferrer">Sign in</a> · <a href="/account" target="_blank" rel="noreferrer">Complete profile</a></p>}
-            <button className="primary-btn full" type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit for moderation"} ↗</button>
+            <button className="primary-btn full" type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit feedback for moderation"} ↗</button>
           </form>
         </section>
       </div>}
