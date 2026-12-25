@@ -311,7 +311,7 @@ export default function PublicProfilePage() {
             <article className="profile-review-item" key={item.id}>
               <div className="review-item-top"><span>{item.category}</span><span>{item.rating}/5 · {new Date(item.created_at).toLocaleDateString("en-GB")}</span></div>
               <h3>{item.headline}</h3><p>{item.body}</p>
-              {item.reviewed_person_slug && <small>Feedback about <Link href={"/profile/"+item.reviewed_person_slug}>{item.reviewed_person_first_name} · {item.reviewed_person_town}</Link></small>}
+              {item.reviewed_person_slug && <small className="review-subject">Feedback about <Link href={"/profile/"+item.reviewed_person_slug} aria-label={`View ${item.reviewed_person_first_name || "this person"}’s Trystpilot profile`}>{item.reviewed_person_first_name || "this person"}{item.reviewed_person_town ? ` · ${item.reviewed_person_town}` : ""} ↗</Link></small>}
             </article>
           )) : <p>No approved contributions yet.</p>}
         </section>}
