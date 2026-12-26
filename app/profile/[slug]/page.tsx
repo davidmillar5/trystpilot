@@ -355,12 +355,13 @@ export default function PublicProfilePage() {
               <h3>{review.headline}</h3>
               <p>{review.body}</p>
               <div className="reviewer-byline">Shared by {review.reviewer_profile_slug ? <Link href={"/profile/"+review.reviewer_profile_slug}>{review.reviewer_display_name || "Trystpilot member"}</Link> : <span>{review.reviewer_display_name || "Trystpilot member"}</span>}</div>
-              {profile?.claimed_by && profile.claimed_by === currentUserId && <div className="profile-owner-response">
-                {responses[review.id] ? <div className="profile-owner-response-published"><strong>Response from the profile owner</strong><p>{responses[review.id].body}</p><small>{new Date(responses[review.id].created_at).toLocaleDateString("en-GB")}</small></div> : <form onSubmit={event=>{event.preventDefault();void submitOwnerResponse(review.id);}}>
+              {responses[review.id] && <div className="profile-owner-response-published"><strong>Response from the profile owner</strong><p>{responses[review.id].body}</p><small>{new Date(responses[review.id].created_at).toLocaleDateString("en-GB")}</small></div>}
+              {profile?.claimed_by && profile.claimed_by === currentUserId && !responses[review.id] && <div className="profile-owner-response">
+                <form onSubmit={event=>{event.preventDefault();void submitOwnerResponse(review.id);}}>
                   <label>Reply to this review<textarea rows={3} minLength={10} maxLength={2000} value={responseDrafts[review.id] || ""} onChange={event=>setResponseDrafts(current=>({...current,[review.id]:event.target.value}))} placeholder="Share your perspective respectfully. Your response will be reviewed before publication." required /></label>
                   {responseMessage[review.id] && <p className="portal-note" role="status">{responseMessage[review.id]}</p>}
                   <button className="text-btn" type="submit" disabled={responseBusy===review.id || (responseDrafts[review.id]||"").trim().length<10}>{responseBusy===review.id?"Submitting…":"Submit response for moderation"}</button>
-                </form>}
+                </form>
               </div>}
               <button type="button" className="text-btn review-report-link" onClick={() => { setReportingReviewId(review.id); setReportReason("False or misleading information"); setReportDetails(""); setReportMessage(""); }}>Report feedback</button>
             </article>
