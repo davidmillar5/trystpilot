@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import MemberAccountActions from "@/app/components/member-account-actions";
-type AdminMember = { user_id:string; email:string; display_name:string|null; public_slug:string|null; profile_completed_at:string|null; joined_at:string; banned_until:string|null; account_status:"active"|"suspended"; staff_role:string|null };
+type AdminMember = { user_id:string; email:string; display_name:string|null; public_slug:string|null; profile_completed_at:string|null; joined_at:string; banned_until:string|null; account_status:"active"|"suspended"; staff_role:string|null; profile_setup_email_sent_at:string|null; first_review_invite_sent_at:string|null; social_links_email_sent_at:string|null; photo_upload_email_sent_at:string|null };
 type Detail = Record<string, any>;
 const date=(v:string|null|undefined)=>v?new Date(v).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"}):"Not provided";
 function Details({member,onClose}:{member:Detail;onClose:()=>void}) {
