@@ -99,6 +99,25 @@ export async function POST(request: NextRequest) {
     return json({ error: "Recipient has no email address" }, 422);
   }
 
+  const preferenceResponse = await fetch(
+    `${base}/rest/v1/member_profiles?id=eq.${notification.user_id}&select=email_notification_preferences`,
+    { headers, cache: "no-store" }
+  );
+  if (!preferenceResponse.ok) {
+    await markEmailFailure(base, headers, notificationId, "Could not load email preferences.");
+    return json({ error: "Could not load email preferences" }, 502);
+  }
+  const preferenceRows = await preferenceResponse.json() as { email_notification_preferences?: Record<string, boolean> }[];
+  const preferences = preferenceRows[0]?.email_notification_preferences || {};
+  if (preferences[notification.notification_type] !== true) {
+    await fetch(`${base}/rest/v1/member_notifications?id=eq.${notificationId}`, {
+      method: "PATCH",
+      headers: { ...headers, Prefer: "return=minimal" },
+      body: JSON.stringify({ email_status: "skipped", email_error: null })
+    });
+    return json({ ok: true, email_skipped: true });
+  }
+
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://trystpilot.co.uk";
   const href = notification.href?.startsWith("/") ? notification.href : "/account";
   const actionUrl = new URL(href, siteUrl).toString();
