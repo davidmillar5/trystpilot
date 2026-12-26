@@ -59,7 +59,7 @@ export default async function StaffDashboard({role,isAdmin,email,notice}:{role:s
  const pending=reviews.filter(r=>r.status==="pending"),duplicatePending=pending.filter(r=>r.potential_duplicate),openReports=reports.filter(r=>["open","investigating"].includes(r.status)),waitingClaims=claims.filter(c=>c.status==="pending");
  const openContacts=contacts.filter(c=>["new","in_progress"].includes(c.status)),openRecoveries=recoveries.filter(r=>["new","reviewing","awaiting_information"].includes(r.status));
  const unreadEmailCount=emailCountResult.count||0,responseQueue=(responseResult.data||[]) as ReviewResponse[];
- const errors=[reviewResult,peopleResult,reportResult,claimResult,contactResult,recoveryResult,memberResult,amendmentResult,...(isAdmin?[emailCountResult,totalUsersResult]:[]),responseResult].some(r=>r.error);
+ const errors=[reviewResult,peopleResult,reportResult,claimResult,contactResult,recoveryResult,amendmentResult,...(isAdmin?[emailCountResult,totalUsersResult]:[]),responseResult].some(r=>r.error);
  return <main className="admin-page">
   <header className="portal-header"><Link href="/"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot"/></Link><div><span className="admin-label">STAFF WORKSPACE · {role.toUpperCase()}</span><form action="/api/admin/logout" method="post"><button type="submit">Sign out</button></form></div></header>
   <div className="admin-main">
