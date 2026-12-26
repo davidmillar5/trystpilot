@@ -8,7 +8,7 @@ async function validSignature(body:string, secret:string, id:string, timestamp:s
   const age=Math.abs(Date.now()/1000-Number(timestamp)); if(!Number.isFinite(age)||age>300)return false;
   const key=await crypto.subtle.importKey("raw",decodeSecret(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
   const mac=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(id+"."+timestamp+"."+body));
-  const expected=btoa(String.fromCharCode(...new Uint8Array(mac)));
+  const bytes=new Uint8Array(mac); let binary=""; for(let i=0;i<bytes.length;i++) binary+=String.fromCharCode(bytes[i]); const expected=btoa(binary);
   return signature.split(" ").some(part=>{const v=part.split(",");return v.length===2&&v[0]==="v1"&&v[1]===expected;});
 }
 export async function POST(req:NextRequest){
