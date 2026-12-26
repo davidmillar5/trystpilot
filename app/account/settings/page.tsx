@@ -27,6 +27,7 @@ export default function AccountPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [contactRequired, setContactRequired] = useState(false);
+  const [emailPrefs, setEmailPrefs] = useState<Record<string, boolean>>({review_received:false,review_approved:false,review_rejected:false,review_removed:false,amendment_approved:false,amendment_declined:false,claim_approved:false,claim_rejected:false,review_response:false});
 
   useEffect(() => {
     let active = true;
@@ -35,7 +36,7 @@ export default function AccountPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.replace("/account/login?next=/account"); return; }
       const { data: member } = await supabase.from("member_profiles")
-        .select("display_name,public_slug,biography,interests,social_links,dating_links,avatar_path,hide_age,town").eq("id", user.id).maybeSingle();
+        .select("display_name,public_slug,biography,interests,social_links,dating_links,avatar_path,hide_age,town,email_notification_preferences").eq("id", user.id).maybeSingle();
       const { data: contact } = await supabase.from("member_profile_private")
         .select("mobile_number,date_of_birth").eq("user_id", user.id).maybeSingle();
       const { data: canonicalSlug } = member?.public_slug
@@ -61,6 +62,7 @@ export default function AccountPage() {
       setMobile(contact?.mobile_number || user.user_metadata?.mobile_number || "");
       setDateOfBirth(contact?.date_of_birth || "");
       setHideAge(member?.hide_age || false);
+      setEmailPrefs({review_received:false,review_approved:false,review_rejected:false,review_removed:false,amendment_approved:false,amendment_declined:false,claim_approved:false,claim_rejected:false,review_response:false,...(member?.email_notification_preferences || {})});
       setLoading(false);
     }
     load();
@@ -146,7 +148,9 @@ export default function AccountPage() {
         setGalleryCount(current => current + galleryFiles.length);
         setGalleryFiles([]);
       }
-      setMessage("Your profile has been saved. Your mobile number remains private.");
+      const { error: preferenceError } = await supabase.from("member_profiles").update({ email_notification_preferences: emailPrefs }).eq("id", (await supabase.auth.getUser()).data.user!.id);
+      if (preferenceError) throw preferenceError;
+      setMessage("Your profile and notification preferences have been saved. Your mobile number remains private.");
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "We couldn't save your profile. Please try again.";
       if (errorMessage.includes("CLAIMED_PROFILE_CONTACT_REQUIRED")) {
@@ -170,6 +174,8 @@ export default function AccountPage() {
         <label>Town or city (public and searchable)<input value={town} onChange={e=>{setTown(e.target.value);setTownSelected(false);}} required autoComplete="off" placeholder="Start typing your town or village" />{townSuggestions.length > 0 && <div className="town-suggestions" role="listbox" aria-label="Town suggestions">{townSuggestions.map(value=><button className="town-suggestion" key={value} type="button" role="option" onClick={()=>{setTown(value);setTownSelected(true);setTownSuggestions([]);}}>{value}</button>)}</div>}<span className="portal-note">Select a suggested UK place. You can change this whenever you move.</span></label>
         <label>Mobile number<input type="tel" value={mobile} onChange={e=>setMobile(e.target.value)} required autoComplete="tel" placeholder="e.g. 07700 900123" /></label>
         <label className="portal-consent"><input type="checkbox" required/><span>I confirm this is my mobile number and understand it will be used privately for review matching.</span></label><p className="portal-note">No SMS is sent at this stage. This self-confirmation is not independent proof of identity or ownership.</p>
+        <div className="profile-onboarding-subhead"><h2>Email notifications</h2><p>Choose which account updates we email you about. Your in-account notification bell remains active for all notifications.</p></div>
+        {([{key:"review_received",label:"A new review is published on my profile"},{key:"review_approved",label:"My submitted review is approved"},{key:"review_rejected",label:"My submitted review is not approved"},{key:"review_removed",label:"A review I submitted is removed"},{key:"amendment_approved",label:"My review correction or removal request is approved"},{key:"amendment_declined",label:"My review correction or removal request is declined"},{key:"claim_approved",label:"My profile claim is approved"},{key:"claim_rejected",label:"My profile claim is declined"},{key:"review_response",label:"A profile owner responds to a review"}] as const).map(item=><label className="portal-consent" key={item.key}><input type="checkbox" checked={!!emailPrefs[item.key]} onChange={e=>setEmailPrefs(current=>({...current,[item.key]:e.target.checked}))}/><span>{item.label}</span></label>)}
         <div className="profile-onboarding-subhead"><h2>Date of birth</h2><p>Optional. Your age is calculated automatically and your full date of birth is never shown publicly.</p></div>
         <label>Date of birth (optional)<input type="date" value={dateOfBirth} max={new Date().toISOString().slice(0,10)} onChange={e=>setDateOfBirth(e.target.value)} /></label>
         <label className="portal-consent"><input type="checkbox" checked={hideAge} onChange={e=>setHideAge(e.target.checked)} /><span>Hide my age from my public profile</span></label>
