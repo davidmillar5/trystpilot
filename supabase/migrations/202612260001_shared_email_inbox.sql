@@ -1,0 +1,10 @@
+-- TrystPilot shared support/admin email inbox
+create table if not exists public.email_threads (id uuid primary key default gen_random_uuid(),mailbox text not null check(mailbox in ('support','admin')),from_email text not null,from_name text,subject text not null default '(no subject)',status text not null default 'open' check(status in ('open','closed','spam')),unread boolean not null default true,last_message_at timestamptz not null default now(),created_at timestamptz not null default now(),updated_at timestamptz not null default now());
+create index if not exists email_threads_mailbox_last_message_idx on public.email_threads(mailbox,last_message_at desc);
+create table if not exists public.email_messages (id uuid primary key default gen_random_uuid(),thread_id uuid not null references public.email_threads(id) on delete cascade,direction text not null check(direction in ('inbound','outbound')),from_email text not null,to_email text[] not null default '{}',cc text[] not null default '{}',subject text not null default '(no subject)',text_body text,html_body text,provider_email_id text unique,in_reply_to text,attachments jsonb not null default '[]'::jsonb,created_at timestamptz not null default now());
+create index if not exists email_messages_thread_created_idx on public.email_messages(thread_id,created_at asc);
+alter table public.email_threads enable row level security; alter table public.email_messages enable row level security;
+drop policy if exists "Staff can read email threads" on public.email_threads; create policy "Staff can read email threads" on public.email_threads for select to authenticated using(public.is_staff());
+drop policy if exists "Staff can update email threads" on public.email_threads; create policy "Staff can update email threads" on public.email_threads for update to authenticated using(public.is_staff()) with check(public.is_staff());
+drop policy if exists "Staff can read email messages" on public.email_messages; create policy "Staff can read email messages" on public.email_messages for select to authenticated using(public.is_staff());
+notify pgrst,'reload schema';
