@@ -28,9 +28,24 @@ export async function POST(req:NextRequest){
   const match=from.match(/^(.*?)\\s*<([^>]+)>$/), fromEmail=(match?match[2]:from).trim().toLowerCase(), fromName=match?match[1].replace(/^["']|["']$/g,"").trim():null;
   const subject=String(detail.subject||data.subject||"(no subject)").slice(0,998);
   const db=createClient(url,service,{auth:{persistSession:false}});
-  const {data:thread,error:threadError}=await db.from("email_threads").insert({mailbox,from_email:fromEmail,from_name:fromName,subject,unread:true,last_message_at:new Date().toISOString()}).select("id").single();
-  if(threadError)return NextResponse.json({error:threadError.message},{status:500});
-  const {error}=await db.from("email_messages").insert({thread_id:thread.id,direction:"inbound",from_email:fromEmail,to_email:recipients,cc:detail.cc||[],subject,text_body:detail.text||null,html_body:detail.html||null,provider_email_id:emailId,attachments:detail.attachments||[]});
+  const headers=(detail.headers||{}) as Record<string,string>;
+  const inReplyTo=String(headers["in-reply-to"]||headers["In-Reply-To"]||detail.in_reply_to||"").replace(/[<>]/g,"").trim();
+  const references=String(headers.references||headers.References||detail.references||"").split(/\\s+/).map(value=>value.replace(/[<>]/g,"").trim()).filter(Boolean);
+  let threadId:string|null=null;
+  const replyIds=[inReplyTo,...references].filter(Boolean);
+  if(replyIds.length){
+    const {data:prior}=await db.from("email_messages").select("thread_id").in("provider_email_id",replyIds).order("created_at",{ascending:false}).limit(1).maybeSingle();
+    threadId=prior?.thread_id||null;
+  }
+  if(threadId){
+    const {error:updateError}=await db.from("email_threads").update({unread:true,last_message_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",threadId);
+    if(updateError)return NextResponse.json({error:updateError.message},{status:500});
+  }else{
+    const {data:thread,error:threadError}=await db.from("email_threads").insert({mailbox,from_email:fromEmail,from_name:fromName,subject,unread:true,last_message_at:new Date().toISOString()}).select("id").single();
+    if(threadError)return NextResponse.json({error:threadError.message},{status:500});
+    threadId=thread.id;
+  }
+  const {error}=await db.from("email_messages").insert({thread_id:threadId,direction:"inbound",from_email:fromEmail,to_email:recipients,cc:detail.cc||[],subject,text_body:detail.text||null,html_body:detail.html||null,provider_email_id:emailId,in_reply_to:inReplyTo||null,attachments:detail.attachments||[]});
   if(error)return NextResponse.json({error:error.message},{status:500});
-  return NextResponse.json({received:true});
+  return NextResponse.json({received:true,threaded:!!replyIds.length});
 }
