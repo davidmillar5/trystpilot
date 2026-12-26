@@ -20,9 +20,11 @@ export async function POST(req:NextRequest){
  const {data:thread,error:threadError}=await db.from("email_threads").select("*").eq("id",thread_id).single();if(threadError||!thread)return NextResponse.json({error:"Thread not found"},{status:404});
  const from=thread.mailbox==="support"?"support@trystpilot.co.uk":"admin@trystpilot.co.uk",key=process.env.RESEND_API_KEY;if(!key)return NextResponse.json({error:"Resend is not configured"},{status:500});
  const {data:previous}=await db.from("email_messages").select("provider_email_id").eq("thread_id",thread_id).not("provider_email_id","is",null).order("created_at",{ascending:false}).limit(1).maybeSingle();
- const sent=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({from:"TrystPilot <"+from+">",to:[thread.from_email],subject:thread.subject.startsWith("Re:")?thread.subject:"Re: "+thread.subject,text:text.trim(),headers:previous?.provider_email_id?{"In-Reply-To":previous.provider_email_id,"References":previous.provider_email_id}:undefined})});
+ const signature="Kind regards,\n"+(thread.mailbox==="support"?"TrystPilot Support Team":"TrystPilot Admin Team")+"\n\nReal experiences. Better decisions.\nhttps://www.trystpilot.co.uk";
+ const messageWithSignature=text.trim()+"\n\n"+signature;
+ const sent=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({from:"TrystPilot <"+from+">",to:[thread.from_email],subject:thread.subject.startsWith("Re:")?thread.subject:"Re: "+thread.subject,text:messageWithSignature,headers:previous?.provider_email_id?{"In-Reply-To":previous.provider_email_id,"References":previous.provider_email_id}:undefined})});
  const result=await sent.json();if(!sent.ok)return NextResponse.json({error:result.message||"Could not send reply"},{status:502});
- const {error}=await db.from("email_messages").insert({thread_id,direction:"outbound",from_email:from,to_email:[thread.from_email],subject:thread.subject,text_body:text.trim(),provider_email_id:result.id||null,in_reply_to:previous?.provider_email_id||null});
+ const {error}=await db.from("email_messages").insert({thread_id,direction:"outbound",from_email:from,to_email:[thread.from_email],subject:thread.subject,text_body:messageWithSignature,provider_email_id:result.id||null,in_reply_to:previous?.provider_email_id||null});
  if(error)return NextResponse.json({error:error.message},{status:500});
  await db.from("email_threads").update({unread:false,last_message_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",thread_id);
  return NextResponse.json({sent:true});
