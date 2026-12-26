@@ -42,6 +42,8 @@ export default function PublicProfilePage() {
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewCategoryFilter, setReviewCategoryFilter] = useState("All");
+  const [reviewSort, setReviewSort] = useState<"newest"|"oldest"|"highest"|"lowest">("newest");
   const [member, setMember] = useState<Member | null>(null);
   const [contributions, setContributions] = useState<Contribution[]>([]);
   const [gallery, setGallery] = useState<GalleryPhoto[]>([]);
@@ -175,6 +177,7 @@ export default function PublicProfilePage() {
   }, [reviews]);
 
   const averageValue = useMemo(() => reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : null, [reviews]);
+  const filteredReviews = useMemo(() => reviews.filter(item => reviewCategoryFilter === "All" || item.category === reviewCategoryFilter).slice().sort((a,b) => reviewSort === "oldest" ? new Date(a.created_at).getTime()-new Date(b.created_at).getTime() : reviewSort === "highest" ? b.rating-a.rating : reviewSort === "lowest" ? a.rating-b.rating : new Date(b.created_at).getTime()-new Date(a.created_at).getTime()), [reviews,reviewCategoryFilter,reviewSort]);
   const average = averageValue === null ? "—" : averageValue.toFixed(1);
   const flagTone = (score: number) => score >= 3.6 ? "green" : score >= 3 ? "amber" : "red";
   const flagLabel = (score: number) => score >= 3.6 ? "Green flag: positive rating" : score >= 3 ? "Amber flag: mixed rating" : "Red flag: low rating";
@@ -348,7 +351,8 @@ export default function PublicProfilePage() {
 
         <section className="profile-review-list">
           <h2>Feedback received</h2>
-          {reviews.length ? reviews.map(review => (
+          <div className="profile-review-filters"><label>Category <select value={reviewCategoryFilter} onChange={event=>setReviewCategoryFilter(event.target.value)}><option>All</option>{Array.from(new Set(reviews.map(item=>item.category))).sort().map(value=><option key={value}>{value}</option>)}</select></label><label>Sort by <select value={reviewSort} onChange={event=>setReviewSort(event.target.value as typeof reviewSort)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="highest">Highest rated</option><option value="lowest">Lowest rated</option></select></label></div>
+          {filteredReviews.length ? filteredReviews.map(review => (
             <article className="profile-review-item" id={`review-${review.id}`} key={review.id}>
               <div className="review-subject">Feedback about <strong>{profile?.public_first_name || publicName}</strong></div>
               <div className="review-item-top"><span>{review.category === "Casual & Hookups" ? "Casual Connections" : review.category}</span><span>{review.rating}/5 <StarRating score={review.rating} /> <span className={`rating-flag ${flagTone(review.rating)}`} role="img" aria-label={flagLabel(review.rating)} title={flagLabel(review.rating)}>⚑︎</span> · {new Date(review.created_at).toLocaleDateString("en-GB")}</span></div>
@@ -365,7 +369,7 @@ export default function PublicProfilePage() {
               </div>}
               <button type="button" className="text-btn review-report-link" onClick={() => { setReportingReviewId(review.id); setReportReason("False or misleading information"); setReportDetails(""); setReportMessage(""); }}>Report feedback</button>
             </article>
-          )) : <p>No approved feedback is published on this profile yet.</p>}
+          )) : <p>{reviews.length ? "No feedback matches these filters." : "No approved feedback is published on this profile yet."}</p>}
         </section>
         {member && <section className="profile-review-list">
           <h2>Feedback shared</h2>
