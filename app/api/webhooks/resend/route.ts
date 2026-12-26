@@ -18,8 +18,8 @@ export async function POST(req:NextRequest){
   if(!id||!ts||!sig||!(await validSignature(raw,secret,id,ts,sig)))return NextResponse.json({error:"Invalid webhook signature"},{status:401});
   const event=JSON.parse(raw); if(event.type!=="email.received")return NextResponse.json({received:true});
   const data=event.data||{}, emailId=data.email_id; if(!emailId)return NextResponse.json({error:"Missing email id"},{status:400});
-  const detailRes=await fetch("https://api.resend.com/emails/receiving/"+encodeURIComponent(emailId),{headers:{Authorization:"Bearer "+apiKey}});
-  if(!detailRes.ok)return NextResponse.json({error:"Could not retrieve received email"},{status:502});
+  const detailRes=await fetch("https://api.resend.com/emails/receiving/"+encodeURIComponent(emailId),{headers:{Authorization:"Bearer "+apiKey,"User-Agent":"TrystPilot/1.0"}});
+  if(!detailRes.ok){const providerError=(await detailRes.text()).slice(0,1500);return NextResponse.json({error:"Could not retrieve received email",resend_status:detailRes.status,resend_error:providerError||detailRes.statusText},{status:502});}
   const detail=await detailRes.json();
   const recipients=(detail.to||data.to||[]).map((x:string)=>String(x).toLowerCase());
   const mailbox=recipients.includes("support@trystpilot.co.uk")?"support":recipients.includes("admin@trystpilot.co.uk")?"admin":null;
