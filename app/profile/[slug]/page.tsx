@@ -65,6 +65,8 @@ export default function PublicProfilePage() {
   const [currentUser, setCurrentUser] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [responses, setResponses] = useState<Record<string, {body:string;created_at:string}>>({});
+  const [helpfulVotes, setHelpfulVotes] = useState<Record<string,{count:number;voted:boolean}>>({});
+  const [helpfulBusy, setHelpfulBusy] = useState<string|null>(null);
   const [responseDrafts, setResponseDrafts] = useState<Record<string,string>>({});
   const [responseMessage, setResponseMessage] = useState<Record<string,string>>({});
   const [responseBusy, setResponseBusy] = useState<string | null>(null);
@@ -150,6 +152,10 @@ export default function PublicProfilePage() {
       setReviews((published || []) as Review[]);
       const publishedReviews = (published || []) as Review[];
       if (publishedReviews.length) {
+        const { data: voteRows } = await supabase.rpc("get_review_helpful_counts", { p_review_ids: publishedReviews.map(item => item.id) });
+        const voteMap: Record<string,{count:number;voted:boolean}> = {};
+        (voteRows || []).forEach((item:any) => { voteMap[item.review_id] = { count:Number(item.helpful_count||0), voted:!!item.viewer_voted }; });
+        if (active) setHelpfulVotes(voteMap);
         const { data: responseRows } = await supabase.from("review_responses")
           .select("review_id,body,created_at")
           .in("review_id", publishedReviews.map(item => item.id))
@@ -158,7 +164,7 @@ export default function PublicProfilePage() {
         const responseMap: Record<string,{body:string;created_at:string}> = {};
         (responseRows || []).forEach((item:any) => { responseMap[item.review_id] = { body:item.body, created_at:item.created_at }; });
         if (active) setResponses(responseMap);
-      } else setResponses({});
+      } else { setResponses({}); setHelpfulVotes({}); }
       setContributions((authored || []) as unknown as Contribution[]);
       setGallery([
         ...((claimedGallery || []).map((item: any) => ({ ...item, source_bucket: "claimed-profile-photos" }))),
@@ -192,6 +198,20 @@ export default function PublicProfilePage() {
   const publicInterests = member?.interests || profile?.interests || [];
   const socialPlatforms = ["Instagram", "Facebook", "TikTok", "Snapchat", "X"];
   const datingPlatforms = ["Tinder", "Bumble", "Hinge", "Grindr", "HER", "Feeld", "Other"];
+
+
+  async function toggleHelpful(reviewId:string) {
+    if (!currentUserId) { router.push("/account/login?next="+encodeURIComponent("/profile/"+slug)); return; }
+    const current = helpfulVotes[reviewId] || {count:0,voted:false};
+    setHelpfulBusy(reviewId);
+    const supabase = createClient();
+    const result = current.voted
+      ? await supabase.from("review_helpful_votes").delete().eq("review_id",reviewId).eq("voter_id",currentUserId)
+      : await supabase.from("review_helpful_votes").insert({review_id:reviewId,voter_id:currentUserId});
+    if (result.error) setReportMessage("We couldn't save your helpful vote. Please try again.");
+    else setHelpfulVotes(old=>({...old,[reviewId]:{count:Math.max(0,current.count+(current.voted?-1:1)),voted:!current.voted}}));
+    setHelpfulBusy(null);
+  }
 
   async function submitOwnerResponse(reviewId: string) {
     const text = (responseDrafts[reviewId] || "").trim();
@@ -358,6 +378,7 @@ export default function PublicProfilePage() {
               <div className="review-item-top"><span>{review.category === "Casual & Hookups" ? "Casual Connections" : review.category}</span><span>{review.rating}/5 <StarRating score={review.rating} /> <span className={`rating-flag ${flagTone(review.rating)}`} role="img" aria-label={flagLabel(review.rating)} title={flagLabel(review.rating)}>⚑︎</span> · {new Date(review.created_at).toLocaleDateString("en-GB")}</span></div>
               <h3>{review.headline}</h3>
               <p>{review.body}</p>
+              <div className="review-helpful-vote"><button type="button" className="text-btn" aria-pressed={!!helpfulVotes[review.id]?.voted} disabled={helpfulBusy===review.id} onClick={()=>void toggleHelpful(review.id)}>{helpfulVotes[review.id]?.voted ? "✓ Helpful" : "♡ Helpful"} · {helpfulVotes[review.id]?.count || 0}</button></div>
               <div className="reviewer-byline">Shared by {review.reviewer_profile_slug ? <Link href={"/profile/"+review.reviewer_profile_slug}>{review.reviewer_display_name || "Trystpilot member"}</Link> : <span>{review.reviewer_display_name || "Trystpilot member"}</span>}</div>
               {responses[review.id] && <div className="profile-owner-response-published"><strong>Response from the profile owner</strong><p>{responses[review.id].body}</p><small>{new Date(responses[review.id].created_at).toLocaleDateString("en-GB")}</small></div>}
               {profile?.claimed_by && profile.claimed_by === currentUserId && !responses[review.id] && <div className="profile-owner-response">
