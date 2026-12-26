@@ -14,7 +14,7 @@ type Contact={id:string;sender_name:string;sender_email:string;subject:string;me
 type Recovery={id:string;requester_name:string;contact_email:string;account_email:string|null;requested_email:string|null;issue_type:string;details:string;status:string;admin_notes:string|null;created_at:string};
 type Member={id:string;display_name:string;public_slug:string|null;profile_completed_at:string|null;created_at:string};
 type Amendment={id:string;review_id:string;author_id:string|null;request_type:string;explanation:string;proposed_category:string|null;proposed_rating:number|null;proposed_headline:string|null;proposed_body:string|null;original_review:any;status:string;staff_notes:string|null;created_at:string};
-type AdminMember={user_id:string;email:string;display_name:string|null;public_slug:string|null;profile_completed_at:string|null;joined_at:string;banned_until:string|null;account_status:"active"|"suspended";staff_role:string|null};
+type AdminMember={user_id:string;email:string;display_name:string|null;public_slug:string|null;profile_completed_at:string|null;joined_at:string;banned_until:string|null;account_status:"active"|"suspended";staff_role:string|null;profile_setup_email_sent_at:string|null;first_review_invite_sent_at:string|null;social_links_email_sent_at:string|null;photo_upload_email_sent_at:string|null};
 type AccountAction={id:string;target_user_id:string|null;target_email:string;target_display_name:string|null;action:string;reason:string;actor_email:string;created_at:string};
 
 const date=(value:string)=>new Date(value).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"});
