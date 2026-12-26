@@ -17,6 +17,7 @@ type Profile = {
   social_links: Record<string, string> | null;
   dating_links: Record<string, string> | null;
   claim_status: string;
+  claimed_by: string | null;
 };
 type Member = { display_name: string; biography: string; avatar_path: string | null; contribution_count: number; contributor_badge: string | null; interests: string[] | null; social_links: Record<string, string> | null; dating_links: Record<string, string> | null; age: number | null; hide_age: boolean; town: string; email_verified: boolean };
 type Contribution = { id: string; category: string; rating: number; headline: string; body: string; created_at: string; reviewed_person_first_name: string | null; reviewed_person_town: string | null; reviewed_person_slug: string | null };
@@ -60,6 +61,11 @@ export default function PublicProfilePage() {
   const [showSocialGate, setShowSocialGate] = useState(false);
   const [showUnverifiedInfo, setShowUnverifiedInfo] = useState(false);
   const [currentUser, setCurrentUser] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [responses, setResponses] = useState<Record<string, {body:string;created_at:string}>>({});
+  const [responseDrafts, setResponseDrafts] = useState<Record<string,string>>({});
+  const [responseMessage, setResponseMessage] = useState<Record<string,string>>({});
+  const [responseBusy, setResponseBusy] = useState<string | null>(null);
   const [socialPresence, setSocialPresence] = useState<Record<string, boolean>>({});
   const [datingPresence, setDatingPresence] = useState<Record<string, boolean>>({});
   const [datingLinks, setDatingLinks] = useState<Record<string, string>>({});
@@ -75,7 +81,7 @@ export default function PublicProfilePage() {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       let viewingOwnProfile = false;
-      if (active) setCurrentUser(!!user);
+      if (active) { setCurrentUser(!!user); setCurrentUserId(user?.id || null); }
       if (user) {
         const { data: ownMemberProfile } = await supabase.from("member_profiles").select("public_slug").eq("id", user.id).maybeSingle();
         if (ownMemberProfile?.public_slug) {
@@ -85,7 +91,7 @@ export default function PublicProfilePage() {
       }
       const { data: person, error: personError } = await supabase
         .from("reviewed_people")
-        .select("id,public_first_name,town,public_slug,display_age,biography,interests,avatar_path,claim_status")
+        .select("id,public_first_name,town,public_slug,display_age,biography,interests,avatar_path,claim_status,claimed_by")
         .eq("public_slug", slug)
         .eq("publication_status", "approved")
         .maybeSingle();
@@ -140,6 +146,17 @@ export default function PublicProfilePage() {
       setProfile(linkedPerson as Profile | null);
       setMember(memberData);
       setReviews((published || []) as Review[]);
+      const publishedReviews = (published || []) as Review[];
+      if (publishedReviews.length) {
+        const { data: responseRows } = await supabase.from("review_responses")
+          .select("review_id,body,created_at")
+          .in("review_id", publishedReviews.map(item => item.id))
+          .eq("status", "approved")
+          .order("created_at", { ascending: true });
+        const responseMap: Record<string,{body:string;created_at:string}> = {};
+        (responseRows || []).forEach((item:any) => { responseMap[item.review_id] = { body:item.body, created_at:item.created_at }; });
+        if (active) setResponses(responseMap);
+      } else setResponses({});
       setContributions((authored || []) as unknown as Contribution[]);
       setGallery([
         ...((claimedGallery || []).map((item: any) => ({ ...item, source_bucket: "claimed-profile-photos" }))),
@@ -172,6 +189,23 @@ export default function PublicProfilePage() {
   const publicInterests = member?.interests || profile?.interests || [];
   const socialPlatforms = ["Instagram", "Facebook", "TikTok", "Snapchat", "X"];
   const datingPlatforms = ["Tinder", "Bumble", "Hinge", "Grindr", "HER", "Feeld", "Other"];
+
+  async function submitOwnerResponse(reviewId: string) {
+    const text = (responseDrafts[reviewId] || "").trim();
+    if (text.length < 10 || text.length > 2000 || !currentUserId) return;
+    setResponseBusy(reviewId);
+    setResponseMessage(current => ({...current,[reviewId]:""}));
+    const supabase = createClient();
+    const { error } = await supabase.from("review_responses").insert({
+      review_id: reviewId, author_id: currentUserId, body: text, status: "pending"
+    });
+    if (error) setResponseMessage(current => ({...current,[reviewId]:error.message}));
+    else {
+      setResponseDrafts(current => ({...current,[reviewId]:""}));
+      setResponseMessage(current => ({...current,[reviewId]:"Your response has been submitted for moderation. It will appear publicly once approved."}));
+    }
+    setResponseBusy(null);
+  }
 
   async function share() {
     try {
@@ -321,6 +355,13 @@ export default function PublicProfilePage() {
               <h3>{review.headline}</h3>
               <p>{review.body}</p>
               <div className="reviewer-byline">Shared by {review.reviewer_profile_slug ? <Link href={"/profile/"+review.reviewer_profile_slug}>{review.reviewer_display_name || "Trystpilot member"}</Link> : <span>{review.reviewer_display_name || "Trystpilot member"}</span>}</div>
+              {profile?.claimed_by && profile.claimed_by === currentUserId && <div className="profile-owner-response">
+                {responses[review.id] ? <div className="profile-owner-response-published"><strong>Response from the profile owner</strong><p>{responses[review.id].body}</p><small>{new Date(responses[review.id].created_at).toLocaleDateString("en-GB")}</small></div> : <form onSubmit={event=>{event.preventDefault();void submitOwnerResponse(review.id);}}>
+                  <label>Reply to this review<textarea rows={3} minLength={10} maxLength={2000} value={responseDrafts[review.id] || ""} onChange={event=>setResponseDrafts(current=>({...current,[review.id]:event.target.value}))} placeholder="Share your perspective respectfully. Your response will be reviewed before publication." required /></label>
+                  {responseMessage[review.id] && <p className="portal-note" role="status">{responseMessage[review.id]}</p>}
+                  <button className="text-btn" type="submit" disabled={responseBusy===review.id || (responseDrafts[review.id]||"").trim().length<10}>{responseBusy===review.id?"Submitting…":"Submit response for moderation"}</button>
+                </form>}
+              </div>}
               <button type="button" className="text-btn review-report-link" onClick={() => { setReportingReviewId(review.id); setReportReason("False or misleading information"); setReportDetails(""); setReportMessage(""); }}>Report feedback</button>
             </article>
           )) : <p>No approved feedback is published on this profile yet.</p>}
