@@ -783,3 +783,22 @@ a.example-social-chip:focus-visible{outline:2px solid #70458a;outline-offset:3px
 .search-mode-option.active{background:#43294f;color:#fff;box-shadow:0 2px 8px #321d3d20}
 .search-mode-panel>button.primary-btn{align-self:end}
 @media(max-width:800px){.search-mode-panel .search-mode-switch{grid-column:1/-1}}
+
+/* Central TrystPilot email inbox */
+.email-inbox-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.email-inbox-tabs button,.email-conversation-head button{border:1px solid #ded8e8;background:#fff;border-radius:999px;padding:10px 14px;color:#34243e;font:inherit;cursor:pointer}
+.email-inbox-tabs button.active{background:#4c245f;color:#fff;border-color:#4c245f}
+.email-inbox-layout{display:grid;grid-template-columns:minmax(220px,32%) 1fr;gap:16px;min-height:420px}
+.email-thread-list{border:1px solid #e8e3eb;border-radius:14px;overflow:auto;max-height:620px}
+.email-thread{display:flex;width:100%;flex-direction:column;gap:5px;text-align:left;padding:14px;border:0;border-bottom:1px solid #eee;background:#fff;cursor:pointer;color:#251c2b}
+.email-thread.selected{background:#f5eff8}.email-thread.unread strong:after{content:" •";color:#7b3b98}
+.email-thread span,.email-thread small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.email-thread small,.email-message small{color:#746b79;font-size:12px}
+.email-inbox-layout .email-conversation{border:1px solid #e8e3eb;border-radius:14px;padding:16px;min-width:0}
+.email-conversation-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:1px solid #eee;padding-bottom:12px}
+.email-conversation-head h3{margin:0 0 6px}.email-conversation-head p{margin:0;color:#716777;overflow-wrap:anywhere}
+.email-conversation-head>div:last-child{display:flex;gap:6px;flex-wrap:wrap}
+.email-message-list{display:flex;flex-direction:column;gap:12px;max-height:390px;overflow:auto;padding:14px 0}
+.email-message{padding:12px 14px;border-radius:12px;background:#f6f4f7;overflow-wrap:anywhere}
+.email-message.outbound{background:#f0e8f5;margin-left:8%}.email-message p{white-space:pre-wrap;margin:8px 0 0}
+.email-reply{display:flex;flex-direction:column;gap:10px}.email-reply textarea{width:100%;border:1px solid #d9d1df;border-radius:10px;padding:12px;font:inherit}
+@media(max-width:700px){.email-inbox-layout{grid-template-columns:1fr}.email-thread-list{max-height:240px}.email-conversation-head{flex-direction:column}}
