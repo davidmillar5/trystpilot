@@ -3,13 +3,13 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import AdminMemberControls from "@/app/components/admin-member-controls";
 export const dynamic="force-dynamic";
-type AdminMember={user_id:string;email:string;display_name:string|null;public_slug:string|null;profile_completed_at:string|null;joined_at:string;banned_until:string|null;account_status:"active"|"suspended";staff_role:string|null;profile_setup_email_sent_at:string|null;first_review_invite_sent_at:string|null;social_links_email_sent_at:string|null;photo_upload_email_sent_at:string|null};
+type AdminMember={user_id:string;email:string;display_name:string|null;public_slug:string|null;profile_completed_at:string|null;joined_at:string;banned_until:string|null;account_status:"active"|"suspended";staff_role:string|null;profile_setup_email_sent_at:string|null;first_review_invite_sent_at:string|null;social_links_email_sent_at:string|null;photo_upload_email_sent_at:string|null;mobile_number:string|null;onboarding_nudge_sent_at:string|null;has_submitted_review:boolean};
 type AccountAction={id:string;target_user_id:string|null;target_email:string;target_display_name:string|null;action:string;reason:string;actor_email:string;created_at:string};
 const date=(v:string)=>new Date(v).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"});
 export default async function AdminUsersPage(){
  const db=await createClient();const {data:{user}}=await db.auth.getUser();if(!user)redirect("/admin/login");
  const {data:access}=await db.from("admin_roles").select("role").eq("user_id",user.id).maybeSingle();if(access?.role!=="admin")redirect("/manager");
- const [membersResult,actionsResult]=await Promise.all([db.rpc("admin_list_members"),db.rpc("admin_list_member_account_actions")]);
+ const [membersResult,actionsResult]=await Promise.all([db.rpc("admin_list_members_with_status"),db.rpc("admin_list_member_account_actions")]);
  const members=(membersResult.data||[]) as AdminMember[],actions=(actionsResult.data||[]) as AccountAction[];
  return <main className="admin-page"><header className="portal-header"><Link href="/admin"><img src="/trystpilot-wordmark-updated.png" alt="Trystpilot"/></Link><div><span className="admin-label">ADMINISTRATION · USERS</span><Link href="/admin">Back to admin dashboard</Link></div></header>
  <div className="admin-main"><div className="admin-welcome"><div><div className="eyebrow dark">ADMINISTRATION</div><h1>User<br/><em>management.</em></h1></div><p>Search and manage member accounts, onboarding emails, account status and audit history in one dedicated workspace.</p></div>
