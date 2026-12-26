@@ -1,63 +1,22 @@
 "use client";
-
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import MemberAccountActions from "@/app/components/member-account-actions";
-
-type AdminMember = {
-  user_id: string;
-  email: string;
-  display_name: string | null;
-  public_slug: string | null;
-  profile_completed_at: string | null;
-  joined_at: string;
-  banned_until: string | null;
-  account_status: "active" | "suspended";
-  staff_role: string | null;
-};
-
-const date = (value: string) => new Date(value).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
-
-export default function AdminMemberControls({ members }: { members: AdminMember[] }) {
-  const [query, setQuery] = useState("");
-  const filtered = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    if (!term) return members;
-    return members.filter((member) =>
-      [member.display_name, member.email, member.user_id, member.public_slug, member.staff_role]
-        .some((value) => value?.toLowerCase().includes(term))
-    );
-  }, [members, query]);
-
-  return <div>
-    <label className="admin-member-search">
-      Search members
-      <input
-        type="search"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="Name, email or account ID"
-        aria-label="Search members by name, email or account ID"
-      />
-    </label>
-    <p className="admin-search-count">Showing {filtered.length} of {members.length} accounts</p>
-    <div className="admin-table">
-      {filtered.length ? filtered.map((member) => (
-        <article className="admin-inbox-item" key={member.user_id}>
-          <div>
-            <small>Joined {date(member.joined_at)} · {member.profile_completed_at ? "Profile completed" : "Profile incomplete"}</small>
-            <h3>{member.display_name || "Member account"}</h3>
-            <p><a href={"mailto:" + member.email}>{member.email}</a></p>
-            <p>Account ID: {member.user_id}</p>
-            {member.public_slug && <p><Link href={"/profile/" + member.public_slug} target="_blank">Open public profile ↗</Link></p>}
-            {member.staff_role && <p>Staff role: {member.staff_role}</p>}
-            <span className={member.account_status === "suspended" ? "status-flagged" : "status-pending"}>
-              {member.account_status === "suspended" ? "Suspended" : "Active"}
-            </span>
-          </div>
-          <MemberAccountActions userId={member.user_id} status={member.account_status} />
-        </article>
-      )) : <p className="admin-empty">{members.length ? "No accounts match that search." : "No member accounts are available to manage."}</p>}
-    </div>
-  </div>;
+type AdminMember = { user_id:string; email:string; display_name:string|null; public_slug:string|null; profile_completed_at:string|null; joined_at:string; banned_until:string|null; account_status:"active"|"suspended"; staff_role:string|null };
+type Detail = Record<string, any>;
+const date=(v:string|null|undefined)=>v?new Date(v).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"}):"Not provided";
+function Details({member,onClose}:{member:Detail;onClose:()=>void}) {
+ const p=member.profile||{}, priv=member.private_profile||{}, meta=member.user_metadata||{};
+ const rows:[string,any][]=[
+ ["Registered email",member.email],["Account ID",member.user_id],["Joined",date(member.joined_at)],["Last sign in",date(member.last_sign_in_at)],["Email confirmed",date(member.email_confirmed_at)],["Phone confirmed",date(member.phone_confirmed_at)],
+ ["Display name",p.display_name||meta.display_name],["Profile status",p.profile_completed_at?"Complete / live":"Onboarding / incomplete"],["Profile completed",date(p.profile_completed_at)],["Town",p.town],["Biography",p.biography],["Interests",(p.interests||[]).join(", ")],["Social links",JSON.stringify(p.social_links||{},null,2)],["Dating links",JSON.stringify(p.dating_links||{},null,2)],["Date of birth",priv.date_of_birth],["Mobile number",priv.mobile_number],["Mobile confirmed by member",String(priv.mobile_confirmed_by_member??false)],["Avatar storage path",p.avatar_path],["Public profile slug",p.public_slug],["Email preferences",JSON.stringify(p.email_notification_preferences||{},null,2)]
+ ];
+ return <div className="admin-modal-backdrop" role="presentation" onClick={onClose}><section className="admin-modal" role="dialog" aria-modal="true" aria-label="Member account details" onClick={e=>e.stopPropagation()}><div style={{display:"flex",justifyContent:"space-between",gap:16,alignItems:"center"}}><h2>Registered account details</h2><button type="button" className="text-btn" onClick={onClose}>Close ×</button></div>{rows.map(([label,value])=><div key={label} style={{padding:"10px 0",borderBottom:"1px solid #eee"}}><strong style={{display:"block",fontSize:12}}>{label}</strong><div style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:13}}>{value===null||value===undefined||value===""?"Not provided":String(value)}</div></div>)}<h3>Profile gallery records</h3>{(member.gallery||[]).length?(member.gallery||[]).map((g:any)=><p key={g.id}>{g.storage_path} · {g.moderation_status} · {date(g.created_at)}</p>):<p>No gallery uploads.</p>}<h3>Linked public profile</h3>{member.public_profile?<p>{member.public_profile.public_first_name} · {member.public_profile.town} · {member.public_profile.status}</p>:<p>No linked public profile.</p>}</section></div>;
+}
+export default function AdminMemberControls({members}:{members:AdminMember[]}) {
+ const [query,setQuery]=useState(""); const [selected,setSelected]=useState<Detail|null>(null); const [busy,setBusy]=useState(""); const [message,setMessage]=useState("");
+ const filtered=useMemo(()=>{const t=query.trim().toLowerCase();return members.filter(m=>!t||[m.display_name,m.email,m.user_id,m.public_slug,m.staff_role].some(v=>v?.toLowerCase().includes(t)));},[members,query]);
+ async function openDetails(id:string){setBusy(id);setMessage("");try{const r=await fetch("/api/admin/member-details?user_id="+encodeURIComponent(id));const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not load account");setSelected(d.member);}catch(e){setMessage(e instanceof Error?e.message:"Could not load account");}finally{setBusy("");}}
+ async function sendEmail(id:string){if(!window.confirm("Send the appropriate TrystPilot Support email to this member now?"))return;setBusy(id);setMessage("");try{const r=await fetch("/api/admin/onboarding-email",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:id})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Email could not be sent");setMessage(d.outcome==="first_review"?"First-review invitation sent.":"Profile completion reminder sent.");}catch(e){setMessage(e instanceof Error?e.message:"Email could not be sent");}finally{setBusy("");}}
+ return <div><label className="admin-member-search">Search members<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Name, email or account ID" aria-label="Search members by name, email or account ID"/></label><p className="admin-search-count">Showing {filtered.length} of {members.length} accounts</p>{message&&<p role="status">{message}</p>}<div className="admin-table">{filtered.length?filtered.map(m=><article className="admin-inbox-item" key={m.user_id}><div><small>Joined {date(m.joined_at)} · {m.profile_completed_at?"Profile completed":"Profile incomplete"}</small><h3>{m.display_name||"Member account"}</h3><p><a href={"mailto:"+m.email}>{m.email}</a></p><p>Account ID: {m.user_id}</p>{m.public_slug&&<p><Link href={"/profile/"+m.public_slug} target="_blank">Open public profile ↗</Link></p>}{m.staff_role&&<p>Staff role: {m.staff_role}</p>}<span className={m.account_status==="suspended"?"status-flagged":"status-pending"}>{m.account_status==="suspended"?"Suspended":"Active"}</span><div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}><button className="primary-btn" type="button" onClick={()=>openDetails(m.user_id)} disabled={!!busy}>{busy===m.user_id?"Loading…":"View full account"}</button><button className="primary-btn" type="button" onClick={()=>sendEmail(m.user_id)} disabled={!!busy}>{busy===m.user_id?"Please wait…":m.profile_completed_at?"Email first-review invitation":"Email profile reminder"}</button></div></div><MemberAccountActions userId={m.user_id} status={m.account_status}/></article>):<p className="admin-empty">{members.length?"No accounts match that search.":"No member accounts are available to manage."}</p>}</div>{selected&&<Details member={selected} onClose={()=>setSelected(null)}/>}</div>;
 }
