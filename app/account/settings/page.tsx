@@ -151,6 +151,7 @@ export default function AccountPage() {
       const { error: preferenceError } = await supabase.from("member_profiles").update({ email_notification_preferences: emailPrefs }).eq("id", (await supabase.auth.getUser()).data.user!.id);
       if (preferenceError) throw preferenceError;
       setMessage("Your profile and notification preferences have been saved. Your mobile number remains private.");
+      fetch("/api/onboarding/first-review-invite", { method: "POST" }).catch(() => {});
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "We couldn't save your profile. Please try again.";
       if (errorMessage.includes("CLAIMED_PROFILE_CONTACT_REQUIRED")) {
