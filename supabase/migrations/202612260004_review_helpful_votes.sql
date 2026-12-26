@@ -14,7 +14,10 @@ drop policy if exists "Members can remove their own helpful vote" on public.revi
 create policy "Members can remove their own helpful vote"
 on public.review_helpful_votes for delete to authenticated using(voter_id=(select auth.uid()));
 revoke all on public.review_helpful_votes from anon, authenticated;
-grant insert,delete on public.review_helpful_votes to authenticated;
+drop policy if exists "Members can view their own helpful votes" on public.review_helpful_votes;
+create policy "Members can view their own helpful votes"
+on public.review_helpful_votes for select to authenticated using(voter_id=(select auth.uid()));
+grant select,insert,delete on public.review_helpful_votes to authenticated;
 create or replace function public.get_review_helpful_counts(p_review_ids uuid[])
 returns table(review_id uuid, helpful_count bigint, viewer_voted boolean)
 language sql stable security definer set search_path=public
