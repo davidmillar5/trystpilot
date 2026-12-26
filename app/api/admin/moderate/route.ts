@@ -26,6 +26,9 @@ export async function POST(request: NextRequest) {
     const profileStatus = statuses.includes("approved") ? "approved" : statuses.includes("pending") ? "pending" : "rejected";
     const { error: personError } = await supabase.from("reviewed_people").update({ publication_status: profileStatus }).eq("id", review.person_id);
     if (personError) return NextResponse.json({ error: "Review updated, but profile publication status could not be updated" }, { status: 500 });
+  } else if (type === "response" && ["approved", "rejected"].includes(decision)) {
+    const { error } = await supabase.from("review_responses").update({ status: decision }).eq("id", id).eq("status", "pending");
+    if (error) return NextResponse.json({ error: "Could not update response" }, { status: 500 });
   } else if (type === "report" && ["investigating", "resolved", "dismissed"].includes(decision)) {
     const { error } = await supabase.from("reports").update({ status: decision }).eq("id", id);
     if (error) return NextResponse.json({ error: "Could not update report" }, { status: 500 });
