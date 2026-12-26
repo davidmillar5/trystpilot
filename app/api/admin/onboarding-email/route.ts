@@ -1,34 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 export const runtime = "nodejs";
-function esc(s: string) { return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c] || c)); }
-export async function POST(request: NextRequest) {
-  const db = await createClient();
-  const { data: { user } } = await db.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
-  const { data: role } = await db.from("admin_roles").select("role").eq("user_id", user.id).maybeSingle();
-  if (role?.role !== "admin") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const { user_id } = await request.json();
-  if (typeof user_id !== "string" || !/^[0-9a-f-]{36}$/i.test(user_id)) return NextResponse.json({ error: "Invalid account" }, { status: 400 });
-  const { data: member, error } = await db.rpc("admin_get_member_details", { p_user_id: user_id });
-  if (error || !member?.email) return NextResponse.json({ error: error?.message || "No registered email address" }, { status: 404 });
-  const complete = Boolean(member.profile?.profile_completed_at);
-  const site = process.env.NEXT_PUBLIC_SITE_URL || "https://trystpilot.co.uk";
-  const url = new URL(complete ? "/submit-review" : "/account", site).toString();
-  const firstName = String(member.profile?.display_name || member.user_metadata?.display_name || "there").split(" ")[0];
-  const subject = complete ? "Your TrystPilot profile is live — share your first experience" : "Finish setting up your TrystPilot profile";
-  const heading = complete ? "Your profile is live. Your voice matters." : "You’re nearly there — finish setting up your profile.";
-  const body = complete
-    ? "Your TrystPilot profile is ready. You can now share your first review and help people make more informed decisions based on real experiences. Keep it honest, fair and based on your own experience."
-    : "You’ve created your TrystPilot account, but your profile setup isn’t complete yet. Finish adding your details so your profile is ready and you can start sharing experiences with the community.";
-  const button = complete ? "Leave your first review" : "Complete my profile";
-  const key = process.env.RESEND_API_KEY;
-  if (!key) return NextResponse.json({ error: "Email service is not configured" }, { status: 500 });
-  const sent = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({
-    from: "TrystPilot Support <support@trystpilot.co.uk>", to: [member.email], subject,
-    text: "Hi " + firstName + ",\n\n" + body + "\n\n" + button + ": " + url + "\n\nKind regards,\nTrystPilot Support Team\nhttps://www.trystpilot.co.uk",
-    html: `<!doctype html><html><body style="margin:0;padding:32px 16px;background:#f5f3f6;font-family:Arial,sans-serif;color:#29232d"><table role="presentation" style="max-width:560px;margin:auto;background:#fff;border-radius:14px;padding:34px;width:100%"><tr><td><h1 style="margin:0 0 28px;font-size:24px;color:#56366b">TrystPilot</h1><p style="font-size:15px">Hi ${esc(firstName)},</p><h2 style="font-size:22px;line-height:1.3">${esc(heading)}</h2><p style="font-size:15px;line-height:1.7;color:#514b55">${esc(body)}</p><p style="margin:28px 0"><a href="${esc(url)}" style="display:inline-block;background:#56366b;color:#fff;text-decoration:none;padding:14px 22px;border-radius:8px;font-weight:bold">${esc(button)}</a></p><p style="font-size:14px;line-height:1.6;color:#514b55">If you need a hand, just reply to this email and our support team will be happy to help.</p><p style="font-size:13px;color:#77717b">Kind regards,<br>TrystPilot Support Team<br><a href="https://www.trystpilot.co.uk">trystpilot.co.uk</a></p></td></tr></table></body></html>`
-  }) });
-  if (!sent.ok) return NextResponse.json({ error: "Email provider could not send the message" }, { status: 502 });
-  return NextResponse.json({ sent: true, outcome: complete ? "first_review" : "complete_profile" });
+function esc(s:string){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]||c));}
+const templates={
+ complete_profile:{subject:"Finish setting up your TrystPilot profile",heading:"You’re nearly there — finish setting up your profile.",button:"Complete my profile",path:"/account",body:"You’ve created your TrystPilot account, but your profile setup isn’t complete yet. Finish adding your details so your profile is ready and you can start sharing experiences with the community.",column:"profile_setup_email_sent_at"},
+ first_review:{subject:"Your TrystPilot profile is live — share your first experience",heading:"Your profile is live. Your voice matters.",button:"Leave your first review",path:"/submit-review",body:"Your TrystPilot profile is ready. You can now share your first review and help people make more informed decisions based on real experiences. Keep it honest, fair and based on your own experience.",column:"first_review_invite_sent_at"},
+ social_links:{subject:"Add your social links to your TrystPilot profile",heading:"Make your profile more complete.",button:"Add my social links",path:"/account",body:"Adding your social links can help make your profile more useful and give visitors more context. You can update them at any time in your account settings.",column:"social_links_email_sent_at"},
+ photo_upload:{subject:"Add a photo to your TrystPilot profile",heading:"Put a face to your profile.",button:"Upload a profile photo",path:"/account",body:"A profile photo can help make your TrystPilot profile feel more personal and recognisable. If you’re comfortable, add a photo from your account settings.",column:"photo_upload_email_sent_at"}
+} as const;
+type Kind=keyof typeof templates;
+export async function POST(request:NextRequest){
+ const db=await createClient();const {data:{user}}=await db.auth.getUser();if(!user)return NextResponse.json({error:"Unauthorised"},{status:401});
+ const {data:role}=await db.from("admin_roles").select("role").eq("user_id",user.id).maybeSingle();if(role?.role!=="admin")return NextResponse.json({error:"Forbidden"},{status:403});
+ const body=await request.json();const user_id=body.user_id,kind=(body.kind||"") as Kind;if(typeof user_id!=="string"||!/^[0-9a-f-]{36}$/i.test(user_id)||!(kind in templates))return NextResponse.json({error:"Invalid account or email type"},{status:400});
+ const {data:member,error}=await db.rpc("admin_get_member_details",{p_user_id:user_id});if(error||!member?.email)return NextResponse.json({error:error?.message||"No registered email address"},{status:404});
+ const template=templates[kind];const site=process.env.NEXT_PUBLIC_SITE_URL||"https://trystpilot.co.uk";const url=new URL(template.path,site).toString();const firstName=String(member.profile?.display_name||member.user_metadata?.display_name||"there").split(" ")[0];const key=process.env.RESEND_API_KEY;if(!key)return NextResponse.json({error:"Email service is not configured"},{status:500});
+ const sent=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({from:"TrystPilot Support <support@trystpilot.co.uk>",to:[member.email],subject:template.subject,text:"Hi "+firstName+",\n\n"+template.body+"\n\n"+template.button+": "+url+"\n\nKind regards,\nTrystPilot Support Team\nhttps://www.trystpilot.co.uk",html:`<!doctype html><html><body style="margin:0;padding:32px 16px;background:#f5f3f6;font-family:Arial,sans-serif;color:#29232d"><table role="presentation" style="max-width:560px;margin:auto;background:#fff;border-radius:14px;padding:34px;width:100%"><tr><td><h1 style="font-size:24px;color:#56366b">TrystPilot</h1><p>Hi ${esc(firstName)},</p><h2>${esc(template.heading)}</h2><p style="font-size:15px;line-height:1.7;color:#514b55">${esc(template.body)}</p><p style="margin:28px 0"><a href="${esc(url)}" style="display:inline-block;background:#56366b;color:#fff;text-decoration:none;padding:14px 22px;border-radius:8px;font-weight:bold">${esc(template.button)}</a></p><p>If you need a hand, just reply to this email and our support team will be happy to help.</p><p style="font-size:13px;color:#77717b">Kind regards,<br>TrystPilot Support Team<br><a href="https://www.trystpilot.co.uk">trystpilot.co.uk</a></p></td></tr></table></body></html>`})});
+ if(!sent.ok)return NextResponse.json({error:"Email provider could not send the message"},{status:502});
+ const update=await db.from("member_profiles").update({[template.column]:new Date().toISOString()}).eq("id",user_id);
+ if(update.error)return NextResponse.json({error:"Email was sent, but its sent status could not be saved: "+update.error.message},{status:500});
+ return NextResponse.json({sent:true,outcome:kind});
 }
